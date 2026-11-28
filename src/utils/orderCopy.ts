@@ -124,6 +124,8 @@ export interface OrderCopy {
   introPaused: string;
   cartLabel: string;
   viewCart: string;
+  yourOrderPill: string;
+  yourOrderPillShort: string;
   cartItems: (n: number) => string;
   addDish: (name: string) => string;
   viewDetailsFor: (name: string) => string;
@@ -479,6 +481,8 @@ const en: OrderCopy = {
   introPaused: 'Ordering paused',
   cartLabel: 'Cart',
   viewCart: 'View cart',
+  yourOrderPill: 'Your order · View',
+  yourOrderPillShort: 'Order',
   cartItems: (n) => (n === 1 ? '1 item' : `${n} items`),
   addDish: (name) => `Add ${name}`,
   viewDetailsFor: (n) => `View details for ${n}`,
@@ -839,6 +843,8 @@ const de: OrderCopy = {
   introPaused: 'Bestellungen pausiert',
   cartLabel: 'Warenkorb',
   viewCart: 'Warenkorb ansehen',
+  yourOrderPill: 'Ihre Bestellung · Ansehen',
+  yourOrderPillShort: 'Bestellung',
   cartItems: (n) => `${n} Artikel`,
   addDish: (name) => `${name} hinzufügen`,
   viewDetailsFor: (n) => `Details zu ${n} ansehen`,

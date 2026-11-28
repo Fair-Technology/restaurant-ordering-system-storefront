@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useRef, useLayoutEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ShoppingBag } from 'lucide-react';
 import { Icon } from './Icon';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
@@ -10,6 +10,7 @@ import { OPEN_CART_EVENT } from '../constants/cart';
 import ShopLogo from './ShopLogo';
 import { orderCopy } from '../utils/orderCopy';
 import { siteCopy } from '../utils/siteCopy';
+import { useActiveOrderBadge } from '../hooks/useActiveOrderBadge';
 import { currentChoice, pageLanguageOf } from '../utils/pageLanguage';
 
 // The cart label in every page language, for a button width that doesn't change with the language
@@ -51,6 +52,7 @@ const NavBar: React.FC<NavBarProps> = ({
 
   const dispatch = useAppDispatch();
   const cartCount = useAppSelector(selectCartCount);
+  const { activeOrder } = useActiveOrderBadge(hideCart ? '' : shopId);
 
   useEffect(() => {
     if (!shopId) return;
@@ -124,9 +126,9 @@ const NavBar: React.FC<NavBarProps> = ({
   return (
     <>
       <header className="bg-white border-b border-[#f1ebe4]">
-        <div className="max-w-7xl mx-auto px-6 flex justify-between items-center h-16">
+        <div className="max-w-7xl mx-auto px-6 flex justify-between items-center gap-3 h-16 overflow-hidden">
           <button
-            className="flex min-w-0 items-center gap-2 hover:opacity-80 transition-opacity"
+            className="flex min-w-0 flex-1 items-center justify-start gap-2 hover:opacity-80 transition-opacity"
             onClick={() => navigate(`/shops/${shopId}`)}
             aria-label={hasIdentity ? siteCopy(pageLang).goToShop(shopName) : homeLabel}
           >
@@ -151,8 +153,21 @@ const NavBar: React.FC<NavBarProps> = ({
             )}
           </button>
 
-          <div className="flex items-center gap-3 relative">
+          <div className="flex shrink-0 items-center gap-3 relative">
             {languageSwitcher && <div className="hidden sm:block">{languageSwitcher}</div>}
+            {!hideCart && activeOrder && (
+              <Link
+                to={`/shops/${activeOrder.slug}/orders/${activeOrder.orderId}?t=${activeOrder.accessToken}`}
+                data-testid="active-order-pill"
+                aria-label={copy.yourOrderPill}
+                className="inline-flex h-11 shrink-0 items-center gap-2 rounded-full border-[1.5px] bg-white px-3 text-sm font-bold text-gray-900 sm:px-4"
+                style={{ borderColor: 'var(--brand-accent, #ff8c32)' }}
+              >
+                <span className="h-2 w-2 rounded-full bg-[#2f8a4c]" aria-hidden="true" />
+                <span className="hidden sm:inline">{copy.yourOrderPill}</span>
+                <span className="sm:hidden">{copy.yourOrderPillShort}</span>
+              </Link>
+            )}
             {!hideCart && (
             <button
               ref={buttonRef}
