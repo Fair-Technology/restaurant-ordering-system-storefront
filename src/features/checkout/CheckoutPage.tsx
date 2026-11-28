@@ -5,7 +5,7 @@ import { readOtherTime } from '../../utils/otherTimeChoice';
 import { cartHasAgeRestrictedItem } from '../../utils/ageRestriction';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Check, ChevronLeft, Lock, Phone } from 'lucide-react';
-import { telHref } from '../../utils/openingHours';
+import { telHref, openState, nextOpening, activeClosure, type WeeklyHours, type ShopClosure } from '../../utils/openingHours';
 import { Elements } from '@stripe/react-stripe-js';
 import { CheckoutPageSkeleton } from '../../shared/Skeletons';
 import NavBar from '../../shared/NavBar';
@@ -254,6 +254,8 @@ const CheckoutPage: React.FC = () => {
   const quotePaused = quoteFailed && isOrdersPausedError(quoteError);
   // The shop went offline after this page loaded: refresh the shop so the full-page offline screen takes over (no retry UI)
   const quoteShopOffline = quoteFailed && errorCodeOf(quoteError) === 'SHOP_OFFLINE';
+  // Outside opening hours: the same "closed" state as a refused Pay, so a reload reads like a refusal
+  const quoteShopClosed = quoteFailed && errorCodeOf(quoteError) === 'SHOP_CLOSED';
   useEffect(() => {
     if (quoteShopOffline) refetchShop();
   }, [quoteShopOffline, refetchShop]);
@@ -287,6 +289,23 @@ const CheckoutPage: React.FC = () => {
     ? pauseResumeTime(shopNoticeFields?.ordersPausedUntil, timeZone, new Date(), pageLanguage)
     : null;
   const shopPhone = (resolvedShopData as { phone?: string | null } | undefined)?.phone ?? null;
+  // Mirrors ShopView: nobody can answer the phone outside opening hours or during a dated closure
+  const shopOpeningHours = (resolvedShopData as { openingHours?: WeeklyHours } | undefined)?.openingHours;
+  const shopClosures = (resolvedShopData as { closures?: ShopClosure[] } | undefined)?.closures;
+  const closureNow = activeClosure(shopClosures, new Date());
+  const closedByHours =
+    !!shopOpeningHours && Object.keys(shopOpeningHours).length > 0 &&
+    !openState(shopOpeningHours, new Date(), timeZone).open;
+  const outsideHours = !!closureNow || closedByHours; // no phone, "closed" framing, when true
+  const nextOpen = !closureNow && closedByHours && shopOpeningHours
+    ? nextOpening(shopOpeningHours, new Date(), timeZone)
+    : null;
+  const closedLine = closureNow
+    ? closureNow.reason?.trim() || copy.noticeClosedToday
+    : nextOpen
+      ? copy.noticeOpensAt(nextOpen.inDays, copy.weekdayLong[nextOpen.day], nextOpen.time)
+      : copy.noticeClosedToday;
+  const showClosedFatal = fatalError === 'closed' || quoteShopClosed || (fatalError === 'offline' && outsideHours);
   const quoteSlots = useMemo(() => quote?.slots ?? [], [quote?.slots]);
   const hasSlots = mode !== 'dine_in' && quoteSlots.length > 0;
   const servedNow = quote?.servedNow !== false; // absent on an older backend = served now
@@ -549,9 +568,9 @@ const CheckoutPage: React.FC = () => {
         </div>
         <main id="main-content" className="mx-auto flex w-full max-w-2xl flex-1 items-center justify-center px-4 py-12">
           <div className="flex w-full flex-col items-center gap-4 rounded-[20px] border border-[#efe7de] bg-white p-8 text-center" data-testid="shop-offline">
-            <h1 className="font-display text-[28px] font-semibold leading-tight text-gray-900">{copy.noticeOfflineTitle}</h1>
-            <p className="text-[15px] leading-relaxed text-[#5c524b]">{copy.noticeOfflineText}</p>
-            {shopPhone && (
+            <h1 className="font-display text-[28px] font-semibold leading-tight text-gray-900">{outsideHours ? copy.noticeClosedTitle : copy.noticeOfflineTitle}</h1>
+            <p className="text-[15px] leading-relaxed text-[#5c524b]">{outsideHours ? closedLine : copy.noticeOfflineText}</p>
+            {shopPhone && !outsideHours && (
               <a
                 href={telHref(shopPhone)}
                 className="inline-flex h-12 items-center justify-center gap-2 rounded-full border-[1.5px] border-gray-900 bg-white px-6 text-[15px] font-bold text-gray-900"
@@ -673,10 +692,10 @@ const CheckoutPage: React.FC = () => {
                     />
                     <PausedNotice
                       role={pausedRole}
-                      title={copy.noticePausedTitle}
-                      message={pausedMessageText}
-                      backAt={pausedBackAt}
-                      phone={shopPhone}
+                      title={outsideHours ? copy.noticeClosedTitle : copy.noticePausedTitle}
+                      message={outsideHours ? closedLine : pausedMessageText}
+                      backAt={outsideHours ? null : pausedBackAt}
+                      phone={outsideHours ? null : shopPhone}
                       backToMenuHref={`/shops/${slug}`}
                       copy={copy}
                     />
@@ -1067,7 +1086,7 @@ const CheckoutPage: React.FC = () => {
                       )}
                     </p>
                   )}
-                  {quoteFailed && !quotePaused && !quoteShopOffline && (
+                  {quoteFailed && !quotePaused && !quoteShopOffline && !quoteShopClosed && (
                     <div className="flex flex-col items-start gap-2" data-testid="quote-error">
                       <p role="alert" className={errorBox}>{copy.pricesUnavailable}</p>
                       <button
@@ -1082,10 +1101,10 @@ const CheckoutPage: React.FC = () => {
                     </div>
                   )}
                   {submitError && <p role="alert" className={errorBox}>{submitError}</p>}
-                  {fatalError && (
+                  {(fatalError || quoteShopClosed) && (
                     <div role="alert" data-testid="checkout-fatal-error" className={`${errorBox} flex flex-col items-start gap-2`}>
-                      <p>{fatalError === 'offline' ? copy.noticeOfflineText : copy.closedNow}</p>
-                      {shopPhone && (
+                      <p>{showClosedFatal ? closedLine : copy.noticeOfflineText}</p>
+                      {shopPhone && !showClosedFatal && (
                         <a href={telHref(shopPhone)} className="inline-flex items-center gap-2 font-bold underline">
                           <Phone className="h-4 w-4" aria-hidden="true" />
                           {copy.noticeCallUs} {shopPhone}

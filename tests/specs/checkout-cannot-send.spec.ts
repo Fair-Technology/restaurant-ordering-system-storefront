@@ -165,7 +165,7 @@ test.describe('Checkout cannot be sent', () => {
     expect(posts).toBe(0);
   });
 
-  test('SHOP_CLOSED on checkout explains, shows the phone, and disables submit after requote', async ({
+  test('SHOP_CLOSED on checkout says we are closed, offers no phone, and disables submit after requote', async ({
     page,
   }) => {
     await mockShop(page);
@@ -183,8 +183,10 @@ test.describe('Checkout cannot be sent', () => {
     await fillAndSubmit(page);
 
     const box = page.getByTestId('checkout-fatal-error');
-    await expect(box).toContainText('This restaurant is not taking orders right now.');
-    await expect(box.getByRole('link', { name: /030 7654321/ })).toHaveAttribute('href', /^tel:/);
+    // No opening hours on this shop: no next opening can be computed, so it only says it is closed
+    await expect(box).toContainText('We are closed today.');
+    await expect(box.getByRole('link')).toHaveCount(0);
+    await expect(page.getByText('030 7654321')).toHaveCount(0);
     await expect(page.getByText(ORDER_FAILED)).toHaveCount(0);
     await expect(submit(page)).toBeDisabled();
   });
@@ -221,5 +223,165 @@ test.describe('Checkout cannot be sent (German)', () => {
     await expect(page.getByText('Der Mindestbestellwert beträgt 20,00 €.')).toHaveCount(1);
     await expect(page.getByText('Ihre Bestellung konnte nicht gesendet werden.')).toHaveCount(0);
     await expect(submit(page)).toBeDisabled();
+  });
+});
+
+const week = (open: string, close: string) =>
+  Object.fromEntries(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].map((d) => [d, [{ open, close }]]));
+
+const SHOP_WITH_HOURS = (open: string, close: string, extra: Record<string, unknown> = {}) => ({
+  ...SHOP,
+  openingHours: week(open, close),
+  ...extra,
+});
+
+/** SHOP_CLOSED on a fresh quote (reload) and on Pay must render the same box. */
+async function closedBoxTexts(page: Page, shop: Record<string, unknown>) {
+  await mockShop(page, () => shop);
+  await seedCart(page);
+  await page.route('**/api/orders/quote', (route) =>
+    route.fulfill(fulfil({ error: 'closed', errorCode: 'SHOP_CLOSED' }, 400)),
+  );
+  await page.goto('/shops/test-shop/checkout');
+  const box = page.getByTestId('checkout-fatal-error');
+  await expect(box).toBeVisible();
+  await expect(page.getByTestId('quote-error')).toHaveCount(0);
+  await expect(page.getByText(PRICES_UNAVAILABLE)).toHaveCount(0);
+  return box;
+}
+
+test.describe('Checkout closed by opening hours (English)', () => {
+  test.use({ locale: 'en-US', timezoneId: 'Europe/Berlin' });
+
+  test('after hours: Pay refused with SHOP_CLOSED says when we open again, no phone', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-10-12T22:30:00+02:00')); // Monday 22:30, closes 21:00
+    await mockShop(page, () => SHOP_WITH_HOURS('11:30', '21:00'));
+    await seedCart(page);
+    await page.route('**/api/orders/quote', (route) => route.fulfill(fulfil(okQuote)));
+    await page.route('**/api/orders', (route) =>
+      route.fulfill(fulfil({ error: 'closed', errorCode: 'SHOP_CLOSED' }, 400)),
+    );
+    await page.goto('/shops/test-shop/checkout');
+    await fillAndSubmit(page);
+
+    const box = page.getByTestId('checkout-fatal-error');
+    await expect(box).toHaveText('We open again tomorrow at 11:30.');
+    await expect(box.getByRole('link')).toHaveCount(0);
+    await expect(page.getByText('030 7654321')).toHaveCount(0);
+  });
+
+  test('after hours: a reload (quote SHOP_CLOSED) reads exactly the same, no generic price error', async ({
+    page,
+  }) => {
+    await page.clock.setFixedTime(new Date('2026-10-12T22:30:00+02:00'));
+    const box = await closedBoxTexts(page, SHOP_WITH_HOURS('11:30', '21:00'));
+    await expect(box).toHaveText('We open again tomorrow at 11:30.');
+    await expect(box.getByRole('link')).toHaveCount(0);
+  });
+
+  test('midnight-spanning hours: 01:00 is inside the window, so the phone is still offered', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-10-13T01:00:00+02:00')); // Tuesday 01:00, window opened Monday 22:00
+    await mockShop(page, () => SHOP_WITH_HOURS('22:00', '02:00', { orderLimitReached: true }));
+    await seedCart(page);
+    await page.route('**/api/orders/quote', (route) => route.fulfill(fulfil(okQuote)));
+    await page.goto('/shops/test-shop/checkout');
+
+    const card = page.getByTestId('checkout-paused');
+    await expect(card).toBeVisible();
+    await expect(card.getByRole('link', { name: /030 7654321/ })).toHaveAttribute('href', /^tel:/);
+    await expect(card).not.toContainText('Closed right now');
+    await expect(card).not.toContainText('We open again');
+  });
+
+  test('midnight-spanning hours: 10:00 is outside the window, so no phone and the opening time shows', async ({
+    page,
+  }) => {
+    await page.clock.setFixedTime(new Date('2026-10-13T10:00:00+02:00'));
+    await mockShop(page, () => SHOP_WITH_HOURS('22:00', '02:00', { orderLimitReached: true }));
+    await seedCart(page);
+    await page.route('**/api/orders/quote', (route) => route.fulfill(fulfil(okQuote)));
+    await page.goto('/shops/test-shop/checkout');
+
+    const card = page.getByTestId('checkout-paused');
+    await expect(card).toContainText('Closed right now');
+    await expect(card).toContainText('We open again today at 22:00.');
+    await expect(card.getByRole('link', { name: /030/ })).toHaveCount(0);
+  });
+
+  test('paused by the owner but outside hours: closed wording, no phone, not the paused wording', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-10-12T22:30:00+02:00'));
+    await mockShop(page, () =>
+      SHOP_WITH_HOURS('11:30', '21:00', { ordersPaused: true, ordersPausedMessage: 'Back soon, kitchen break' }),
+    );
+    await seedCart(page);
+    await page.route('**/api/orders/quote', (route) => route.fulfill(fulfil(okQuote)));
+    await page.goto('/shops/test-shop/checkout');
+
+    const card = page.getByTestId('checkout-paused');
+    await expect(card).toBeVisible();
+    await expect(card).toContainText('Closed right now');
+    await expect(card).toContainText('We open again tomorrow at 11:30.');
+    await expect(card).not.toContainText('kitchen break');
+    await expect(card.getByRole('link', { name: /030/ })).toHaveCount(0);
+  });
+
+  test('paused during opening hours still offers the phone', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-10-12T14:00:00+02:00'));
+    await mockShop(page, () => SHOP_WITH_HOURS('11:30', '21:00', { orderLimitReached: true }));
+    await seedCart(page);
+    await page.route('**/api/orders/quote', (route) => route.fulfill(fulfil(okQuote)));
+    await page.goto('/shops/test-shop/checkout');
+
+    const card = page.getByTestId('checkout-paused');
+    await expect(card.getByRole('link', { name: /030 7654321/ })).toHaveAttribute('href', /^tel:/);
+  });
+
+  test('order for later still works when closed by hours (form is not blacked out)', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-10-12T22:30:00+02:00'));
+    await mockShop(page, () => SHOP_WITH_HOURS('11:30', '21:00'));
+    await seedCart(page);
+    const slots = ['2026-10-13T09:30:00.000Z', '2026-10-13T09:45:00.000Z'];
+    await page.route('**/api/orders/quote', (route) =>
+      route.fulfill(fulfil({ ...okQuote, openNow: false, servedNow: false, slots, slotAvailable: null })),
+    );
+    await page.goto('/shops/test-shop/checkout');
+
+    await expect(page.getByTestId('checkout-paused')).toHaveCount(0);
+    await expect(page.getByLabel('Later')).toBeChecked();
+    await expect(page.getByLabel('Day')).toBeVisible();
+    await expect(page.getByLabel('Time')).toBeVisible();
+    await page.getByLabel('Time').selectOption(slots[1]);
+    await expect(page.getByLabel('Time')).toHaveValue(slots[1]);
+  });
+});
+
+test.describe('Checkout closed by opening hours (German)', () => {
+  test.use({ locale: 'de-DE', timezoneId: 'Europe/Berlin' });
+
+  test('SHOP_CLOSED without opening hours: closed today, no phone', async ({ page }) => {
+    await mockShop(page);
+    await seedCart(page);
+    await page.route('**/api/orders/quote', (route) => route.fulfill(fulfil(okQuote)));
+    await page.route('**/api/orders', (route) =>
+      route.fulfill(fulfil({ error: 'closed', errorCode: 'SHOP_CLOSED' }, 400)),
+    );
+    await page.goto('/shops/test-shop/checkout');
+    await page.getByTestId('checkout-phone-input').waitFor();
+    await page.locator('input[type="text"]').first().fill('Test Diner');
+    await page.locator('input[type="email"]').fill('diner@example.com');
+    await page.getByTestId('checkout-phone-input').fill('0301234567');
+    await expect(submit(page)).toBeEnabled();
+    await submit(page).click();
+
+    const box = page.getByTestId('checkout-fatal-error');
+    await expect(box).toHaveText('Wir haben heute geschlossen.');
+    await expect(box.getByRole('link')).toHaveCount(0);
+  });
+
+  test('after hours: reload reads "we open tomorrow", no phone', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-10-12T22:30:00+02:00'));
+    const box = await closedBoxTexts(page, SHOP_WITH_HOURS('11:30', '21:00'));
+    await expect(box).toHaveText('Wir öffnen morgen wieder um 11:30 Uhr.');
+    await expect(box.getByRole('link')).toHaveCount(0);
   });
 });
