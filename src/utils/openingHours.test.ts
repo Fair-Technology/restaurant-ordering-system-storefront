@@ -20,9 +20,16 @@ describe('nextOpeningAfterClosure', () => {
 
   it('skips a back-to-back closure that covers the first candidate opening', () => {
     const a = closure('2026-10-12T09:00:00+02:00', '2026-10-12T12:00:00+02:00');
-    const b = closure('2026-10-12T12:00:00+02:00', '2026-10-12T20:00:00+02:00');
+    const b = closure('2026-10-12T12:00:00+02:00', '2026-10-12T23:00:00+02:00'); // ends after closing
     const r = nextOpeningAfterClosure(HOURS, [a, b], new Date(a.end), TZ);
     expect(r?.toISOString()).toBe('2026-10-13T15:00:00.000Z'); // tomorrow 17:00, not today's
+  });
+
+  it('reopens at the end of a back-to-back closure that itself ends inside the open window', () => {
+    const a = closure('2026-10-12T09:00:00+02:00', '2026-10-12T12:00:00+02:00');
+    const b = closure('2026-10-12T12:00:00+02:00', '2026-10-12T20:00:00+02:00');
+    const r = nextOpeningAfterClosure(HOURS, [a, b], new Date(a.end), TZ);
+    expect(r?.toISOString()).toBe('2026-10-12T18:00:00.000Z'); // 20:00 Berlin, already open
   });
 
   it('returns null without opening hours', () => {
@@ -45,6 +52,41 @@ describe('nextOpeningAfterClosure', () => {
     expect(nextOpeningAfterClosure(HOURS, [bad], new Date('2026-10-12T12:00:00+02:00'), TZ)?.toISOString()).toBe(
       '2026-10-12T15:00:00.000Z',
     );
+  });
+
+  it('reopens exactly at closure end when it ends inside a 23:59 all-day window', () => {
+    const all = { open: '00:00', close: '23:59' };
+    const h: WeeklyHours = { mon: [all], tue: [all], wed: [all], thu: [all], fri: [all], sat: [all], sun: [all] };
+    const c = closure('2026-10-12T10:00:00+02:00', '2026-10-12T18:53:00+02:00');
+    expect(nextOpeningAfterClosure(h, [c], new Date(c.end), TZ)?.toISOString()).toBe('2026-10-12T16:53:00.000Z');
+  });
+
+  it('reopens at closure end inside a window spanning midnight', () => {
+    const night = [{ open: '22:00', close: '02:00' }];
+    const h: WeeklyHours = { mon: night, tue: night, wed: night, thu: night, fri: night, sat: night, sun: night };
+    const c = closure('2026-10-12T20:00:00+02:00', '2026-10-13T01:00:00+02:00');
+    expect(nextOpeningAfterClosure(h, [c], new Date(c.end), TZ)?.toISOString()).toBe('2026-10-12T23:00:00.000Z');
+  });
+
+  it('reopens at closure end on a 24h day (open === close)', () => {
+    const full = [{ open: '00:00', close: '00:00' }];
+    const h: WeeklyHours = { mon: full, tue: full, wed: full, thu: full, fri: full, sat: full, sun: full };
+    const c = closure('2026-10-12T09:00:00+02:00', '2026-10-12T14:30:00+02:00');
+    expect(nextOpeningAfterClosure(h, [c], new Date(c.end), TZ)?.toISOString()).toBe('2026-10-12T12:30:00.000Z');
+  });
+
+  it('does not reopen at closure end when it falls exactly at closing time', () => {
+    const c = closure('2026-10-12T18:00:00+02:00', '2026-10-12T22:00:00+02:00');
+    expect(nextOpeningAfterClosure(HOURS, [c], new Date(c.end), TZ)?.toISOString()).toBe('2026-10-13T15:00:00.000Z');
+  });
+
+  it('skips a back-to-back closure that starts as the first ends inside an open window', () => {
+    const a = closure('2026-10-12T16:00:00+02:00', '2026-10-12T19:00:00+02:00');
+    const b = closure('2026-10-12T19:00:00+02:00', '2026-10-12T21:00:00+02:00');
+    // 21:00 is still inside 17:00-22:00, so reopening is the second closure's end
+    expect(nextOpeningAfterClosure(HOURS, [a, b], new Date(a.end), TZ)?.toISOString()).toBe('2026-10-12T19:00:00.000Z');
+    const b2 = closure('2026-10-12T19:00:00+02:00', '2026-10-12T23:00:00+02:00');
+    expect(nextOpeningAfterClosure(HOURS, [a, b2], new Date(a.end), TZ)?.toISOString()).toBe('2026-10-13T15:00:00.000Z');
   });
 });
 
