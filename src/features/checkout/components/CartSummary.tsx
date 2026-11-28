@@ -47,6 +47,9 @@ interface CartSummaryProps {
   deliveryUnavailableIndexes?: number[];
   /** Switch the order to collection (shown next to a not-deliverable line) */
   onSwitchToPickup?: () => void;
+  /** Current table session, if any, and the action that drops it back to collection. */
+  table?: string | null;
+  onLeaveTable?: () => void;
 }
 
 /**
@@ -58,6 +61,8 @@ const CartSummary: React.FC<CartSummaryProps> = ({ slug, products, copy, limited
   clashIndexes = [],
   deliveryUnavailableIndexes = [],
   onSwitchToPickup,
+  table,
+  onLeaveTable,
 }) => {
   const dishTimes = useDishTimes();
   const dispatch = useAppDispatch();
@@ -86,6 +91,17 @@ const CartSummary: React.FC<CartSummaryProps> = ({ slug, products, copy, limited
           <Link to={`/shops/${slug}`} className="text-sm font-bold text-gray-900 underline underline-offset-4">
             {copy.backToMenu}
           </Link>
+          {table && onLeaveTable && (
+            <div>
+              <button
+                type="button"
+                onClick={onLeaveTable}
+                className="inline-flex min-h-11 min-w-0 max-w-full items-center whitespace-normal break-words px-1 py-2 text-left text-xs text-[#9a9289] underline underline-offset-2 hover:text-[#5c524b]"
+              >
+                {copy.leaveTableAt(table)}
+              </button>
+            </div>
+          )}
         </div>
       ) : (
         <>
@@ -189,15 +205,26 @@ const CartSummary: React.FC<CartSummaryProps> = ({ slug, products, copy, limited
               );
             })}
           </ul>
-          <Link
-            to={`/shops/${slug}`}
-            className="mt-3 inline-flex min-h-11 items-center gap-2 text-sm font-bold text-gray-900"
-          >
-            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#f4efe9]">
-              <Plus className="h-3.5 w-3.5" strokeWidth={2.6} aria-hidden="true" />
-            </span>
-            {copy.basketAddMore}
-          </Link>
+          <div className="mt-3 flex min-w-0 flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <Link
+              to={`/shops/${slug}`}
+              className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-gray-900"
+            >
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#f4efe9]">
+                <Plus className="h-3.5 w-3.5" strokeWidth={2.6} aria-hidden="true" />
+              </span>
+              {copy.basketAddMore}
+            </Link>
+            {table && onLeaveTable && (
+              <button
+                type="button"
+                onClick={onLeaveTable}
+                className="inline-flex min-h-11 min-w-0 max-w-full items-center whitespace-normal break-words px-1 py-2 text-left text-xs text-[#9a9289] underline underline-offset-2 hover:text-[#5c524b]"
+              >
+                {copy.leaveTableAt(table)}
+              </button>
+            )}
+          </div>
         </>
       )}
 
