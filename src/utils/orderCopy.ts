@@ -397,7 +397,7 @@ const en: OrderCopy = {
   loading: 'Loading…',
   continueToPayment: 'Continue to payment',
   payOnlineInfo:
-    'You pay online now — by card, Apple Pay or Google Pay. The amount is only reserved; you are charged when the restaurant accepts.',
+    'You pay online now — by card, Apple Pay or Google Pay. You are only charged if your order goes ahead.',
   placeOrderCard: 'Order with obligation to pay',
   paying: 'Processing payment…',
   paymentTitle: 'Payment',
@@ -519,9 +519,8 @@ const en: OrderCopy = {
   summaryTitle: 'Summary',
   inclVat: 'incl. VAT',
   paymentHeading: 'How would you like to pay?',
-  reserveTitle: 'Reserved first, charged later.',
-  reserveNote:
-    'The amount is only reserved on your card. It is charged once the restaurant accepts – if it declines or you cancel, the reservation is released.',
+  reserveTitle: 'You are only charged if your order goes ahead.',
+  reserveNote: '',
   secureNote: 'Payments are handled securely by Stripe. Neither the restaurant nor the ordering platform sees your card details.',
   recapChange: 'Change',
   orderSent: 'Order sent!',
@@ -756,7 +755,7 @@ const de: OrderCopy = {
   loading: 'Wird geladen…',
   continueToPayment: 'Weiter zur Zahlung',
   payOnlineInfo:
-    'Sie bezahlen jetzt online – mit Karte, Apple Pay oder Google Pay. Der Betrag wird nur reserviert und erst abgebucht, wenn das Restaurant annimmt.',
+    'Sie bezahlen jetzt online – mit Karte, Apple Pay oder Google Pay. Abgebucht wird nur, wenn Ihre Bestellung zustande kommt.',
   placeOrderCard: 'Zahlungspflichtig bestellen',
   paying: 'Zahlung läuft…',
   paymentTitle: 'Zahlung',
@@ -879,9 +878,8 @@ const de: OrderCopy = {
   summaryTitle: 'Übersicht',
   inclVat: 'inkl. MwSt.',
   paymentHeading: 'Wie möchten Sie bezahlen?',
-  reserveTitle: 'Erst reserviert, dann abgebucht.',
-  reserveNote:
-    'Der Betrag wird nur auf Ihrer Karte reserviert. Abgebucht wird erst, wenn das Restaurant annimmt – lehnt es ab oder stornieren Sie, wird die Reservierung aufgehoben.',
+  reserveTitle: 'Abgebucht wird nur, wenn Ihre Bestellung zustande kommt.',
+  reserveNote: '',
   secureNote: 'Zahlungen werden sicher über Stripe abgewickelt. Ihre Kartendaten sieht weder das Restaurant noch die Bestellplattform.',
   recapChange: 'Ändern',
   orderSent: 'Bestellung gesendet!',
