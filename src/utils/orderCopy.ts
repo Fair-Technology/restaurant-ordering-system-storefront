@@ -261,6 +261,13 @@ export interface OrderCopy {
   deliveryFeeLine: string;
   freeDelivery: string;
   deliveryNotServedNow: string;
+  /** Small menu label on a dish that cannot be delivered */
+  notForDelivery: string;
+  /** Inline warning on a basket line that cannot be delivered */
+  notAvailableForDelivery: string;
+  switchToPickup: string;
+  /** Suffix after a minutes number, e.g. "20 Min." */
+  minutesSuffix: string;
   deliveryFeeChanged: string;
   deliveryOff: string;
   statusAcceptedDelivery: (time: string) => string;
@@ -327,7 +334,7 @@ const en: OrderCopy = {
   modeCollectionShort: 'Collection',
   modeDelivery: 'Delivery',
   modeDineIn: 'Dine in',
-  chooseMode: 'How would you like your order?',
+  chooseMode: 'Collection or delivery?',
   basketChangedTitle: 'Your basket has changed',
   lineUnavailable: (n) => `${n} is no longer available and will be removed.`,
   lineInvalidOptions: (n) => `${n} needs a different choice of extras — please add it again.`,
@@ -596,12 +603,16 @@ const en: OrderCopy = {
   deliveryAddressTitle: 'Delivery address',
   deliveryStreet: 'Delivery street and number',
   deliveryCity: 'Delivery town or city',
-  deliveryPostcodeFixed: (pc) => `Postcode ${pc} – change it on the menu`,
+  deliveryPostcodeFixed: (pc) => `Postcode ${pc} – change it above`,
   itemsLine: 'Items',
   deliveryFeeLine: 'Delivery fee',
   freeDelivery: 'Free delivery',
   deliveryNotServedNow:
-    'The restaurant no longer delivers to this postcode. Choose collection or another postcode on the menu.',
+    'The restaurant no longer delivers to this postcode. Choose collection or a different postcode.',
+  notForDelivery: 'Not for delivery',
+  notAvailableForDelivery: 'Not available for delivery',
+  switchToPickup: 'Switch to pickup',
+  minutesSuffix: 'Min.',
   deliveryFeeChanged: 'The delivery fee has changed. Please check the new total.',
   deliveryOff: 'The restaurant is not delivering right now. You can collect your order instead.',
   statusAcceptedDelivery: (t) => `Confirmed — delivery around ${t}`,
@@ -681,7 +692,7 @@ const de: OrderCopy = {
   modeCollectionShort: 'Abholung',
   modeDelivery: 'Lieferung',
   modeDineIn: 'Vor Ort',
-  chooseMode: 'Wie möchten Sie bestellen?',
+  chooseMode: 'Abholen oder liefern lassen?',
   basketChangedTitle: 'Ihr Warenkorb hat sich geändert',
   lineUnavailable: (n) => `${n} ist nicht mehr verfügbar und wird entfernt.`,
   lineInvalidOptions: (n) => `Für ${n} ist eine andere Auswahl nötig – bitte erneut hinzufügen.`,
@@ -955,12 +966,16 @@ const de: OrderCopy = {
   deliveryAddressTitle: 'Lieferadresse',
   deliveryStreet: 'Lieferadresse: Straße und Hausnummer',
   deliveryCity: 'Lieferadresse: Ort',
-  deliveryPostcodeFixed: (pc) => `Postleitzahl ${pc} – auf der Speisekarte ändern`,
+  deliveryPostcodeFixed: (pc) => `Postleitzahl ${pc} – oben änderbar`,
   itemsLine: 'Artikel',
   deliveryFeeLine: 'Liefergebühr',
   freeDelivery: 'Kostenlose Lieferung',
   deliveryNotServedNow:
-    'Das Restaurant liefert nicht mehr an diese Postleitzahl. Wählen Sie auf der Speisekarte Abholung oder eine andere Postleitzahl.',
+    'Das Restaurant liefert nicht mehr an diese Postleitzahl. Wählen Sie Abholung oder eine andere Postleitzahl.',
+  notForDelivery: 'Keine Lieferung',
+  notAvailableForDelivery: 'Nicht für Lieferung',
+  switchToPickup: 'Stattdessen abholen',
+  minutesSuffix: 'Min.',
   deliveryFeeChanged: 'Die Liefergebühr hat sich geändert. Bitte prüfen Sie die neue Summe.',
   deliveryOff: 'Das Restaurant liefert gerade nicht. Sie können Ihre Bestellung stattdessen abholen.',
   statusAcceptedDelivery: (t) => `Bestätigt – Lieferung gegen ${t}`,

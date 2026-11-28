@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 
 /**
- * Delivery postcode box: a malformed postcode gets a format message (and no
+ * Delivery postcode box (on checkout): a malformed postcode gets a format message (and no
  * "Collect instead"), a well-formed but unserved one gets "not served", and a
  * served one is accepted.
  *
@@ -76,9 +76,22 @@ test.describe('Delivery postcode format', () => {
 
   test('malformed, not-served and served postcodes', async ({ page }) => {
     await mockShop(page);
-    await page.goto('/shops/test-shop');
+    await page.addInitScript(() =>
+      localStorage.setItem(
+        'cart_v1:test-shop',
+        JSON.stringify([{ key: 'p1::::', id: 'p1', name: 'Carbonara', price: 1050, quantity: 1 }]),
+      ),
+    );
+    await page.route('**/api/orders/quote', (route) =>
+      route.fulfill(fulfil({
+        currency: 'EUR', fulfilmentMode: 'collection', subtotalCents: 1050, taxCents: 0, minOrderAmountCents: 0,
+        belowMinimum: false, openNow: true, paymentMethods: ['card'], addressRequired: false, prepMinutes: 20,
+        lines: [{ index: 0, productId: 'p1', name: 'Carbonara', quantity: 1, status: 'ok', unitPriceCents: 1050, expectedUnitPriceCents: 1050, lineTotalCents: 1050 }],
+      })),
+    );
+    await page.goto('/shops/test-shop/checkout');
 
-    await page.getByRole('button', { name: 'Delivery', exact: true }).click();
+    await page.getByRole('button', { name: /^Delivery/ }).click();
     const input = page.getByLabel('Your postcode');
     const check = page.getByRole('button', { name: 'Check', exact: true });
     const collect = page.getByRole('button', { name: 'Collect instead' });
@@ -98,7 +111,7 @@ test.describe('Delivery postcode format', () => {
     await input.clear();
     await input.fill('10115');
     await check.click();
-    await expect(page.getByText(/10115/)).toBeVisible();
+    await expect(page.getByText(/Delivery to 10115/)).toBeVisible();
     await expect(page.getByRole('button', { name: 'Change' })).toBeVisible();
     await expect(page.getByText(/We don't deliver to/)).toHaveCount(0);
     await expect(page.getByText('Please enter a 5-digit postcode.')).toHaveCount(0);
