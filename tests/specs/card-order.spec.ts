@@ -384,6 +384,15 @@ test.describe('Card order', () => {
     await expect(page.getByText(/ready in about/)).toHaveCount(0);
   });
 
+  test('with delivery off, checkout shows no empty fulfilment card', async ({ page }) => {
+    await mockBackend(page);
+    await seedCart(page);
+    await page.goto('/shops/test-shop/checkout');
+    await expect(page.getByPlaceholder('Your full name')).toBeVisible();
+    await expect(page.getByText('Carbonara').first()).toBeVisible();
+    await expect(page.getByTestId('fulfilment-choice')).toHaveCount(0);
+  });
+
   test('dine-in is never offered without a table', async ({ page }) => {
     await mockBackend(page, { modes: ['collection', 'dine_in'] });
     await page.goto('/shops/test-shop');
@@ -782,6 +791,16 @@ test.describe('Table order', () => {
     expect(body.fulfilmentMode).toBe('dine_in');
     expect(body.table).toBe('Terrasse 3');
     expect(body.paymentMethod).toBe('card');
+  });
+
+  test('a table order checkout shows no fulfilment card', async ({ page }) => {
+    await mockBackend(page, { modes: ['collection', 'dine_in'] });
+    await seedCart(page);
+    await page.goto('/shops/test-shop?t=7');
+    await expect(page.getByText('Table 7 · Dine in')).toBeVisible();
+    await page.goto('/shops/test-shop/checkout');
+    await expect(page.getByText('Ordering for table 7')).toBeVisible();
+    await expect(page.getByTestId('fulfilment-choice')).toHaveCount(0);
   });
 
   test('a badly formed table link shows the normal menu', async ({ page }) => {
