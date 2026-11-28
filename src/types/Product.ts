@@ -1,3 +1,4 @@
+import type { FulfilmentMode } from '../store/slices/shopSlice';
 import type {
   CatalogAdditiveDto as CatalogAdditive,
   CatalogLabelDto as CatalogLabel,
@@ -31,6 +32,10 @@ export interface Product {
   language: string;
   /** Set when the dish is not on offer right now: when it is, in words (e.g. "Available Mon–Fri 11:30–14:30"). */
   availableLater?: string;
+  /** Set on the menu when the dish cannot be delivered but delivery is on offer (not on a table). */
+  notForDelivery?: boolean;
+  /** Ways of ordering the server says this dish is not offered for. */
+  unavailableModes?: FulfilmentMode[];
   /** Set only for a combo: its choices, each with the dishes the diner may pick. */
   combo?: ComboChoiceGroup[];
 }

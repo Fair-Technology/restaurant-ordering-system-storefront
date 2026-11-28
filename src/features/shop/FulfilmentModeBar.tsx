@@ -7,6 +7,8 @@ interface FulfilmentModeBarProps {
   selected: FulfilmentMode;
   onSelect: (mode: FulfilmentMode) => void;
   copy: OrderCopy;
+  /** Minutes until ready, per mode; shown as a small second line under the label when known */
+  minutesByMode?: Partial<Record<FulfilmentMode, number>>;
 }
 
 const FulfilmentModeBar: React.FC<FulfilmentModeBarProps> = ({
@@ -14,6 +16,7 @@ const FulfilmentModeBar: React.FC<FulfilmentModeBarProps> = ({
   selected,
   onSelect,
   copy,
+  minutesByMode,
 }) => {
   const shortLabel: Record<FulfilmentMode, string> = {
     collection: copy.modeCollectionShort,
@@ -34,13 +37,18 @@ const FulfilmentModeBar: React.FC<FulfilmentModeBarProps> = ({
             type="button"
             aria-pressed={selected === mode}
             onClick={() => onSelect(mode)}
-            className={`rounded-full border px-4 py-1.5 text-sm font-medium transition-colors ${
+            className={`flex flex-col items-center rounded-full border px-4 py-1.5 text-sm font-medium transition-colors ${
               selected === mode
                 ? 'bg-[var(--brand-accent)] text-[var(--brand-on-accent)] border-transparent'
                 : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
             }`}
           >
-            {shortLabel[mode]}
+            <span>{shortLabel[mode]}</span>
+            {minutesByMode?.[mode] ? (
+              <span className="text-xs font-normal opacity-80" data-testid={`mode-minutes-${mode}`}>
+                {minutesByMode[mode]} {copy.minutesSuffix}
+              </span>
+            ) : null}
           </button>
         ))}
       </div>

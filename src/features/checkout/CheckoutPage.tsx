@@ -45,6 +45,9 @@ import { discountProblemText, normaliseCodeInput } from '../../utils/discount';
 import { effectiveWhen, slotDays, type WhenChoice } from '../../utils/slots';
 import { useTableSession } from '../../hooks/useTableSession';
 import { readTableSession } from '../../utils/tableSession';
+import FulfilmentModeBar from '../shop/FulfilmentModeBar';
+import DeliveryPostcodeBox from '../shop/DeliveryPostcodeBox';
+import type { FulfilmentMode } from '../../store/slices/shopSlice';
 import { useDeliverySession } from '../../hooks/useDeliverySession';
 import { chosenMode } from '../../utils/delivery';
 import { clearCheckoutDetails } from '../../utils/checkoutDetails';
@@ -170,9 +173,26 @@ const CheckoutPage: React.FC = () => {
   const dineInOn = (fulfilment?.modes ?? []).includes('dine_in');
   const { table, unbind } = useTableSession(slug, dineInOn);
   const [tableNotice, setTableNotice] = useState<string | null>(null);
-  const { postcode: deliveryPostcode, clear: clearDelivery } = useDeliverySession(slug);
+  const { postcode: deliveryPostcode, choose: chooseDelivery, clear: clearDelivery } = useDeliverySession(slug);
+  const [askingPostcode, setAskingPostcode] = useState(false);
   const mode = chosenMode({ table, deliveryPostcode, modes: fulfilment?.modes ?? ['collection'] });
+  const barSelected: FulfilmentMode = mode === 'delivery' || askingPostcode ? 'delivery' : 'collection';
+  // Dine in is never offered as a choice: it only exists once a table QR code was scanned.
+  const visibleModes: FulfilmentMode[] = (fulfilment?.modes ?? ['collection']).filter((m) => m !== 'dine_in');
+  const switchToPickup = () => {
+    clearDelivery();
+    setAskingPostcode(false);
+  };
   const copy = orderCopy(pageLanguage);
+  // Basket lines the restaurant cannot deliver; they must be removed (or the order switched to pickup) before paying
+  const deliveryUnavailableIndexes =
+    mode === 'delivery'
+      ? cartItems.reduce<number[]>((acc, item, i) => {
+          const product = products.find((p) => p.id === item.id);
+          if (product?.unavailableModes?.includes('delivery')) acc.push(i);
+          return acc;
+        }, [])
+      : [];
   // An "other time" the diner chose on the shop page opens checkout with that time already selected
   const seededSlot = useRef<string | null | undefined>(undefined);
   if (seededSlot.current === undefined) {
@@ -294,6 +314,7 @@ const CheckoutPage: React.FC = () => {
     !quote.belowMinimum && method !== null && !quoting &&
     !quote.orderLimitReached && (mode !== 'delivery' || quote.postcodeServed === true) &&
     codeProblem === null && !(appliedCode && quoting) &&
+    deliveryUnavailableIndexes.length === 0 &&
     (!hasAgeRestrictedItem || ageConfirmed);
 
   function applyQuoteChanges() {
@@ -644,6 +665,8 @@ const CheckoutPage: React.FC = () => {
                       copy={copy}
                       limitedIndexes={quote ? limited.map((l) => l.index) : undefined}
                       clashIndexes={clashIndexes}
+                      deliveryUnavailableIndexes={deliveryUnavailableIndexes}
+                      onSwitchToPickup={switchToPickup}
                     />
                     <PausedNotice
                       role={pausedRole}
@@ -692,7 +715,39 @@ const CheckoutPage: React.FC = () => {
                   copy={copy}
                   limitedIndexes={quote ? limited.map((l) => l.index) : undefined}
                   clashIndexes={clashIndexes}
+                  deliveryUnavailableIndexes={deliveryUnavailableIndexes}
+                  onSwitchToPickup={switchToPickup}
                 />
+
+                {!table && (
+                  <section className={`${card} flex flex-col gap-3 [&>div]:max-w-none [&>div]:px-0 [&>div]:pt-0`} data-testid="fulfilment-choice">
+                    <FulfilmentModeBar
+                      modes={visibleModes}
+                      selected={barSelected}
+                      onSelect={(m) => {
+                        if (m === 'delivery') setAskingPostcode(true);
+                        else switchToPickup();
+                      }}
+                      copy={copy}
+                      minutesByMode={fulfilment?.prepMinutes}
+                    />
+                    {barSelected === 'delivery' && fulfilment?.delivery && (
+                      <DeliveryPostcodeBox
+                        zones={fulfilment.delivery.zones}
+                        postcode={deliveryPostcode}
+                        deliveryMinutes={fulfilment.prepMinutes.delivery}
+                        countryCode={(shopData as { countryCode?: string } | undefined)?.countryCode ?? null}
+                        onChoose={(p) => {
+                          chooseDelivery(p);
+                          setAskingPostcode(false);
+                        }}
+                        onCollect={switchToPickup}
+                        copy={copy}
+                        formatCents={(c) => money.cents(c)}
+                      />
+                    )}
+                  </section>
+                )}
 
                 {!quote && !quoteFailed && cartItems.length > 0 && mode !== 'dine_in' && (
                   <section className={card} aria-hidden="true" data-testid="when-skeleton">
@@ -980,10 +1035,30 @@ const CheckoutPage: React.FC = () => {
                   )}
 
                   {quote && mode === 'delivery' && quote.postcodeServed === false && (
-                    <p className={errorBox}>{copy.deliveryNotServedNow}</p>
+                    <p className={errorBox} role="alert">
+                      {copy.deliveryNotServedNow}
+                      <button
+                        type="button"
+                        onClick={switchToPickup}
+                        className="ml-2 min-h-11 font-bold underline underline-offset-4"
+                      >
+                        {copy.switchToPickup}
+                      </button>
+                    </p>
                   )}
                   {quote && quote.belowMinimum && (
-                    <p className={errorBox}>{copy.belowMinimum(money.cents(quote.minOrderAmountCents))}</p>
+                    <p className={errorBox}>
+                      {copy.belowMinimum(money.cents(quote.minOrderAmountCents))}
+                      {mode === 'delivery' && (
+                        <button
+                        type="button"
+                        onClick={switchToPickup}
+                        className="ml-2 min-h-11 font-bold underline underline-offset-4"
+                      >
+                        {copy.switchToPickup}
+                      </button>
+                      )}
+                    </p>
                   )}
                   {quoteFailed && !quotePaused && !quoteShopOffline && (
                     <div className="flex flex-col items-start gap-2" data-testid="quote-error">

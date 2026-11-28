@@ -1,5 +1,4 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 import type { LegalCopy } from '../../../utils/legalCopy';
 import type { CustomerAddress, DeliveryAddress } from '../../../api/orderEndpoints';
@@ -69,20 +68,6 @@ const labelClass = 'mb-1.5 block text-[13px] font-semibold text-[#4a413b]';
 const fieldErrorClass = 'mt-1.5 rounded-xl bg-[#fdecea] px-3.5 py-2.5 text-sm text-[#8a1f12]';
 const hintClass = 'font-normal text-[#6b6058]';
 const counterClass = 'mt-1 text-right text-xs text-[#9a8f86]';
-
-/** "Postcode 10115 – change it on the menu": the part after the dash links back to the menu. */
-const PostcodeFixedNote: React.FC<{ text: string; slug: string }> = ({ text, slug }) => {
-  const at = text.indexOf(' – ');
-  if (at < 0) return <Link to={`/shops/${slug}`} className="underline">{text}</Link>;
-  return (
-    <>
-      {text.slice(0, at + 3)}
-      <Link to={`/shops/${slug}`} className="underline">
-        {text.slice(at + 3)}
-      </Link>
-    </>
-  );
-};
 
 /**
  * CustomerDetailsForm — the "Your details" card: name, email and phone, the delivery address
@@ -319,7 +304,7 @@ const CustomerDetailsForm: React.FC<CustomerDetailsFormProps> = ({
             onChange={(e) => setDeliveryCity(e.target.value)}
           />
           <p className="text-sm text-[#5c524b]">
-            <PostcodeFixedNote text={copy.deliveryPostcodeFixed(deliveryPostcode)} slug={slug} />
+            {copy.deliveryPostcodeFixed(deliveryPostcode)}
           </p>
         </fieldset>
       )}

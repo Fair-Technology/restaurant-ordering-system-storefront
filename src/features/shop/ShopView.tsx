@@ -20,9 +20,7 @@ import PlatformHeader from '../../shared/PlatformHeader';
 import { siteCopy } from '../../utils/siteCopy';
 import { Product } from '../../types/Product';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
-import { setActiveShop, setMenuLanguage, setResolvedMenuLanguage, type FulfilmentMode } from '../../store/slices/shopSlice';
-import FulfilmentModeBar from './FulfilmentModeBar';
-import DeliveryPostcodeBox from './DeliveryPostcodeBox';
+import { setActiveShop, setMenuLanguage, setResolvedMenuLanguage } from '../../store/slices/shopSlice';
 import ShopInfoFooter from './ShopInfoFooter';
 import OtherTimesDialog from './OtherTimesDialog';
 import { unservedLines, type QuoteFn } from './basketTimeCheck';
@@ -46,6 +44,8 @@ import {
   slugifyCategoryName,
   mapApiProductToProduct,
   resolveCombo,
+  hiddenEverywhere,
+  isNotForDelivery,
   type CatalogCategoryWithTimes,
   type CatalogProductWithOffer,
   type CatalogWithOtherTimes,
@@ -55,9 +55,7 @@ import { useBrandingStyle } from '../../hooks/useBrandingStyle';
 import { currentChoice, pageLanguageOf, pickerCurrent, pickerLanguages } from '../../utils/pageLanguage';
 import { useTableSession } from '../../hooks/useTableSession';
 import { normaliseTableNumber } from '../../utils/tableSession';
-import { useDeliverySession } from '../../hooks/useDeliverySession';
-import { useMoney } from '../../hooks/useMoney';
-import { chosenMode, zoneFor } from '../../utils/delivery';
+import { chosenMode } from '../../utils/delivery';
 
 type CategoryOption = { id: string; label: string; count: number; icon?: string };
 
@@ -129,28 +127,18 @@ const ShopView = () => {
   const fulfilment = (resolvedShopData as { fulfilment?: ShopFulfilment } | undefined)?.fulfilment;
   const orderLimitReached =
     (resolvedShopData as { orderLimitReached?: boolean } | undefined)?.orderLimitReached === true;
-  // Dine in is never offered as a choice: it only exists once a table QR code was scanned.
-  const visibleModes: FulfilmentMode[] = (fulfilment?.modes ?? ['collection']).filter((m) => m !== 'dine_in');
   const dineInOn = (fulfilment?.modes ?? []).includes('dine_in');
   const [searchParams] = useSearchParams();
   const scanned = searchParams.get('t');
   const { table, bind, unbind } = useTableSession(slug, dineInOn);
-  const { postcode: deliveryPostcode, choose: chooseDelivery, clear: clearDelivery } = useDeliverySession(slug);
-  const [askingPostcode, setAskingPostcode] = useState(false);
-  const mode = chosenMode({ table, deliveryPostcode, modes: fulfilment?.modes ?? ['collection'] });
-  const barSelected: FulfilmentMode = mode === 'delivery' || askingPostcode ? 'delivery' : 'collection';
-  const money = useMoney();
-  // How this order will be handed over, for the line at the top of the cart
-  const deliveryZone =
-    mode === 'delivery' && deliveryPostcode ? zoneFor(fulfilment?.delivery?.zones ?? [], deliveryPostcode) : null;
-  const cartContext = {
-    mode,
-    postcode: deliveryPostcode,
-    table,
-    minOrder: deliveryZone ? deliveryZone.minOrderCents : null,
-    fee: deliveryZone ? deliveryZone.feeCents : null,
-    minutes: fulfilment?.prepMinutes?.[mode] ?? null,
-  };
+  // The way of ordering (collection or delivery) is chosen at checkout; the menu only knows about tables.
+  const mode = chosenMode({ table, deliveryPostcode: null, modes: fulfilment?.modes ?? ['collection'] });
+  const offeredModes = fulfilment?.modes ?? ['collection'];
+  // Off the menu: unavailable at the table, or (no table) unavailable in every mode a guest could pick
+  const hiddenOnMenu = (p: { unavailableModes?: string[] | null }) =>
+    table ? (p.unavailableModes ?? []).includes('dine_in') : hiddenEverywhere(p.unavailableModes, offeredModes);
+  // No hint about how the order is handed over until checkout, except at a table
+  const cartContext = table ? { mode, table } : undefined;
   const [tableInvalid, setTableInvalid] = useState(false);
   useEffect(() => {
     if (!slug || scanned === null || !fulfilment || !dineInOn) return; // dine-in off: ?t= is ignored
@@ -253,12 +241,12 @@ const ShopView = () => {
                 !(p as CatalogProductWithOffer).combo &&
                 p.isAvailable !== false &&
                 !(p as CatalogProductWithOffer).soldOut &&
-                !(p.unavailableModes ?? []).includes(mode),
+                !hiddenOnMenu(p),
             )
             .map((p) => [p.id!, mapApiProductToProduct(p, cat, resolvedLanguage)] as const),
         ),
       ),
-    [catalogData, mode, resolvedLanguage],
+    [catalogData, table, offeredModes.join(), resolvedLanguage],
   );
 
   // Filter out dishes not offered for this way of ordering, combos with an empty choice, empty categories, and sort by sortOrder
@@ -269,14 +257,14 @@ const ShopView = () => {
           ...cat,
           products: (cat.products ?? []).filter(
             (p) =>
-              !(p.unavailableModes ?? []).includes(mode) &&
+              !hiddenOnMenu(p) &&
               (!(p as CatalogProductWithOffer).combo ||
                 resolveCombo(p as CatalogProductWithOffer, dishes) !== null),
           ),
         }))
         .filter((cat) => cat.name && cat.products.length > 0)
         .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0)),
-    [catalogData, mode, dishes]
+    [catalogData, table, offeredModes.join(), dishes]
   );
 
   const copy = orderCopy(pageLanguage);
@@ -330,6 +318,7 @@ const ShopView = () => {
           ...((p as CatalogProductWithOffer).combo
             ? { combo: resolveCombo(p as CatalogProductWithOffer, dishes)! }
             : {}),
+          ...(isNotForDelivery(p.unavailableModes, offeredModes, !!table) ? { notForDelivery: true } : {}),
           // every timed category the dish is in, so a dish served Fridays and Saturdays says both
           ...((p as CatalogProductWithOffer).availableNow === false
             ? {
@@ -342,7 +331,7 @@ const ShopView = () => {
         }));
     });
     return grouped;
-  }, [shownCategories, resolvedLanguage, dishes, copy, pageLanguage, catalogData]);
+  }, [shownCategories, resolvedLanguage, dishes, copy, pageLanguage, catalogData, table, offeredModes.join()]);
 
   const categoryLabels = useMemo(() => {
     return shownOptions.reduce<Record<string, string>>((acc, category) => {
@@ -371,19 +360,27 @@ const ShopView = () => {
   );
 
   // Which times can be booked at all, from a quote of one everyday dish (the quote refuses an empty basket)
+  // No way of ordering is chosen on the menu: probe with collection (else delivery) just to learn which slots exist
+  const probeMode: 'collection' | 'delivery' | 'dine_in' =
+    mode === 'dine_in'
+      ? 'dine_in'
+      : offeredModes.includes('collection')
+        ? 'collection'
+        : offeredModes.includes('delivery')
+          ? 'delivery'
+          : 'collection';
   const probeId = useMemo(() => {
     const all = (catalogData?.categories ?? []) as CatalogCategoryWithTimes[];
     const ok = (p: CatalogProductWithOffer) =>
-      p.id && p.isAvailable !== false && !p.soldOut && !p.combo && p.availableNow !== false && !(p.unavailableModes ?? []).includes(mode);
+      p.id && p.isAvailable !== false && !p.soldOut && !p.combo && p.availableNow !== false && !(p.unavailableModes ?? []).includes(probeMode);
     return all.find((c) => !c.schedule && c.availableNow !== false && (c.products ?? []).some(ok))?.products?.find(ok)?.id ?? null;
-  }, [catalogData, mode]);
+  }, [catalogData, probeMode]);
   const bookingMode = mode !== 'dine_in';
   const { currentData: probe } = useQuoteBasketQuery(
     {
       shopId: resolvedShopId,
-      fulfilmentMode: mode,
+      fulfilmentMode: probeMode,
       language: pageLanguage,
-      ...(mode === 'delivery' && deliveryPostcode ? { postcode: deliveryPostcode } : {}),
       items: [{ productId: probeId ?? '', quantity: 1 }],
     },
     { skip: !bookingMode || !probeId || !resolvedShopId || (entries.length === 0 && !choice) },
@@ -416,9 +413,8 @@ const ShopView = () => {
   };
   const quoteBase = {
     shopId: resolvedShopId,
-    fulfilmentMode: mode,
+    fulfilmentMode: probeMode,
     language: pageLanguage,
-    ...(mode === 'delivery' && deliveryPostcode ? { postcode: deliveryPostcode } : {}),
   };
   const checkBasket = async (iso: string): Promise<string[]> => {
     const bad = await unservedLines(quoteFn, quoteBase, cartItems, iso);
@@ -615,41 +611,7 @@ const ShopView = () => {
             {copy.leaveTable}
           </button>
         </div>
-      ) : (
-        <>
-          <FulfilmentModeBar
-            modes={visibleModes}
-            selected={barSelected}
-            onSelect={(m) => {
-              if (m === 'delivery') {
-                setAskingPostcode(true);
-              } else {
-                clearDelivery();
-                setAskingPostcode(false);
-              }
-            }}
-            copy={copy}
-          />
-          {barSelected === 'delivery' && fulfilment?.delivery && (
-            <DeliveryPostcodeBox
-              zones={fulfilment.delivery.zones}
-              postcode={deliveryPostcode}
-              deliveryMinutes={fulfilment.prepMinutes.delivery}
-              countryCode={(resolvedShopData as { countryCode?: string } | undefined)?.countryCode ?? null}
-              onChoose={(p) => {
-                chooseDelivery(p);
-                setAskingPostcode(false);
-              }}
-              onCollect={() => {
-                clearDelivery();
-                setAskingPostcode(false);
-              }}
-              copy={copy}
-              formatCents={(c) => money.cents(c)}
-            />
-          )}
-        </>
-      )}
+      ) : null}
       {isOffline ? null : isCatalogLoading ? (
         // The shop arrives before its dishes: show that the menu is still on its way
         <div

@@ -43,6 +43,10 @@ interface CartSummaryProps {
   limitedIndexes?: number[];
   /** Basket positions that cannot share a time with the rest: their time line turns red */
   clashIndexes?: number[];
+  /** Basket positions that cannot be delivered while delivery is chosen: they get a warning and block paying */
+  deliveryUnavailableIndexes?: number[];
+  /** Switch the order to collection (shown next to a not-deliverable line) */
+  onSwitchToPickup?: () => void;
 }
 
 /**
@@ -50,7 +54,11 @@ interface CartSummaryProps {
  * a quantity stepper (the minus becomes a bin at one, asking before it removes), the line
  * total and an Edit link that reopens the dish popup with the current choices.
  */
-const CartSummary: React.FC<CartSummaryProps> = ({ slug, products, copy, limitedIndexes, clashIndexes = [] }) => {
+const CartSummary: React.FC<CartSummaryProps> = ({ slug, products, copy, limitedIndexes,
+  clashIndexes = [],
+  deliveryUnavailableIndexes = [],
+  onSwitchToPickup,
+}) => {
   const dishTimes = useDishTimes();
   const dispatch = useAppDispatch();
   const cartItems = useAppSelector(selectCartItems);
@@ -106,6 +114,33 @@ const CartSummary: React.FC<CartSummaryProps> = ({ slug, products, copy, limited
                     </div>
                     {detail && <span className="text-[13px] leading-relaxed text-[#5c524b]">{detail}</span>}
                     {timeText && <DishTimeLine text={timeText} clash={clashIndexes.includes(index)} />}
+                    {deliveryUnavailableIndexes.includes(index) && (
+                      <div
+                        role="alert"
+                        data-testid="delivery-unavailable"
+                        className="mt-1 flex flex-col gap-1 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900 ring-1 ring-amber-200"
+                      >
+                        <span className="font-semibold">{copy.notAvailableForDelivery}.</span>
+                        <span className="flex flex-wrap items-center gap-x-4">
+                          <button
+                            type="button"
+                            className="min-h-11 font-bold underline underline-offset-4"
+                            onClick={() => setRemovingItem(item)}
+                          >
+                            {copy.basketRemove}
+                          </button>
+                          {onSwitchToPickup && (
+                            <button
+                              type="button"
+                              className="min-h-11 font-bold underline underline-offset-4"
+                              onClick={onSwitchToPickup}
+                            >
+                              {copy.switchToPickup}
+                            </button>
+                          )}
+                        </span>
+                      </div>
+                    )}
                     {item.quantity > 1 && (
                       <span className="text-xs text-[#6b6058]">{copy.basketEach(money.cents(item.price))}</span>
                     )}

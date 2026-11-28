@@ -980,8 +980,9 @@ test.describe('Delivery order', () => {
   test.use({ locale: 'en-US' });
 
   test('delivery asks for the postcode first', async ({ page }) => {
-    await mockBackend(page, { modes: DELIVERY_MODES, delivery: ZONES });
-    await page.goto('/shops/test-shop');
+    await seedCart(page);
+    await mockBackend(page, { modes: DELIVERY_MODES, delivery: ZONES, quote: deliveryQuote });
+    await page.goto('/shops/test-shop/checkout');
     await page.getByRole('button', { name: 'Delivery' }).click();
     await page.getByLabel('Your postcode').fill('10999');
     await page.getByRole('button', { name: 'Check' }).click();
@@ -1000,8 +1001,9 @@ test.describe('Delivery order', () => {
   });
 
   test('a zero fee reads "Free delivery" and a zero minimum is left out', async ({ page }) => {
+    await seedCart(page);
     await mockBackend(page, { modes: DELIVERY_MODES, delivery: ZERO_ZONES });
-    await page.goto('/shops/test-shop');
+    await page.goto('/shops/test-shop/checkout');
 
     await chooseEnglishPostcode(page, '60386');
     await expect(page.getByText('Delivery to 60386 · fee €2.00 · about 45 min')).toBeVisible();
@@ -1040,7 +1042,7 @@ test.describe('Delivery order', () => {
     await expect(page.getByTestId('payment-totals-total')).toHaveText('€10.50');
   });
 
-  test('a dish that cannot be delivered is hidden for delivery', async ({ page }) => {
+  test('a dish that cannot be delivered stays on the menu with a label', async ({ page }) => {
     await mockBackend(page, {
       modes: DELIVERY_MODES,
       delivery: ZONES,
@@ -1048,12 +1050,89 @@ test.describe('Delivery order', () => {
     });
     await page.goto('/shops/test-shop');
     await expect(page.getByText('Draught beer')).toBeVisible();
-    await page.getByRole('button', { name: 'Delivery' }).click();
-    await page.getByLabel('Your postcode').fill('10115');
-    await page.getByRole('button', { name: 'Check' }).click();
-    await expect(page.getByText('Delivery to 10115')).toBeVisible();
-    await expect(page.getByText('Draught beer')).toHaveCount(0);
+    await expect(page.getByTestId('not-for-delivery')).toHaveCount(1);
+    await expect(page.getByTestId('not-for-delivery')).toHaveText('Not for delivery');
     await expect(page.getByText('Carbonara')).toBeVisible();
+  });
+
+  test('the menu asks nothing about collection or delivery', async ({ page }) => {
+    await mockBackend(page, { modes: DELIVERY_MODES, delivery: ZONES });
+    await seedCart(page);
+    await page.goto('/shops/test-shop');
+    await expect(page.getByText('Carbonara').first()).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Delivery' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Collection' })).toHaveCount(0);
+    await expect(page.getByLabel('Your postcode')).toHaveCount(0);
+    await expect(page.getByText(/ready in about/)).toHaveCount(0);
+    await page.getByRole('button', { name: /cart/i }).first().click();
+    await expect(page.getByText(/Collection ·/)).toHaveCount(0);
+    await expect(page.getByText(/Delivery to/)).toHaveCount(0);
+  });
+
+  test('a dish only available for pickup is flagged in the basket and blocks paying until resolved', async ({ page }) => {
+    await bindDelivery(page);
+    await page.addInitScript(() =>
+      localStorage.setItem(
+        'cart_v1:test-shop',
+        JSON.stringify([
+          { key: 'p1::::', id: 'p1', name: 'Carbonara', price: 1050, quantity: 1 },
+          { key: 'p2::::', id: 'p2', name: 'Draught beer', price: 400, quantity: 1 },
+        ]),
+      ),
+    );
+    await mockBackend(page, {
+      modes: DELIVERY_MODES,
+      delivery: ZONES,
+      quote: deliveryQuote,
+      products: [baseProduct, { ...baseProduct, id: 'p2', name: 'Draught beer', unavailableModes: ['delivery'] }],
+    });
+    await page.goto('/shops/test-shop/checkout');
+    const pay = page.getByRole('button', { name: 'Continue to payment' });
+    const warning = page.getByTestId('delivery-unavailable');
+    await expect(warning).toHaveCount(1);
+    await expect(warning).toContainText('Not available for delivery');
+    await expect(pay).toBeDisabled();
+
+    // Remove (after confirming) resolves it
+    await warning.getByRole('button', { name: 'Remove' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Remove' }).click();
+    await expect(page.getByTestId('delivery-unavailable')).toHaveCount(0);
+    await expect(pay).toBeEnabled();
+  });
+
+  test('switching to pickup resolves a dish that cannot be delivered', async ({ page }) => {
+    await bindDelivery(page);
+    await page.addInitScript(() =>
+      localStorage.setItem(
+        'cart_v1:test-shop',
+        JSON.stringify([{ key: 'p2::::', id: 'p2', name: 'Draught beer', price: 1050, quantity: 1 }]),
+      ),
+    );
+    await mockBackend(page, {
+      modes: DELIVERY_MODES,
+      delivery: ZONES,
+      quote: (body) => (body.fulfilmentMode === 'delivery' ? deliveryQuote(body) : okQuote),
+      products: [{ ...baseProduct, id: 'p2', name: 'Draught beer', unavailableModes: ['delivery'] }],
+    });
+    await page.goto('/shops/test-shop/checkout');
+    const pay = page.getByRole('button', { name: 'Continue to payment' });
+    await expect(page.getByTestId('delivery-unavailable')).toHaveCount(1);
+    await expect(pay).toBeDisabled();
+    await page.getByTestId('delivery-unavailable').getByRole('button', { name: 'Switch to pickup' }).click();
+    await expect(page.getByRole('button', { name: 'Collection' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('delivery-unavailable')).toHaveCount(0);
+    await expect(pay).toBeEnabled();
+  });
+
+  test('a dish unavailable for both pickup and delivery is off the menu', async ({ page }) => {
+    await mockBackend(page, {
+      modes: DELIVERY_MODES,
+      delivery: ZONES,
+      products: [baseProduct, { ...baseProduct, id: 'p3', name: 'Ghost dish', unavailableModes: ['collection', 'delivery'] }],
+    });
+    await page.goto('/shops/test-shop');
+    await expect(page.getByText('Carbonara').first()).toBeVisible();
+    await expect(page.getByText('Ghost dish')).toHaveCount(0);
   });
 
   test('a delivery order is sent with its address and fee', async ({ page }) => {
@@ -1111,10 +1190,13 @@ test.describe('Delivery order', () => {
     await page.goto('/shops/test-shop/checkout');
     await expect(
       page.getByText(
-        'The restaurant no longer delivers to this postcode. Choose collection or another postcode on the menu.',
+        'The restaurant no longer delivers to this postcode. Choose collection or a different postcode.',
       ),
     ).toBeVisible();
     await expect(page.getByRole('button', { name: 'Continue to payment' })).toBeDisabled();
+    await page.getByRole('button', { name: 'Switch to pickup' }).click();
+    await expect(page.getByRole('button', { name: 'Collection' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByText(/no longer delivers/)).toHaveCount(0);
   });
 
   test('a changed fee asks for another look', async ({ page }) => {
@@ -1192,8 +1274,9 @@ test.describe('Delivery order in German', () => {
   test.use({ locale: 'de-DE' });
 
   test('German delivery wording', async ({ page }) => {
+    await seedCart(page);
     await mockBackend(page, { language: 'de', modes: DELIVERY_MODES, delivery: ZONES });
-    await page.goto('/shops/test-shop');
+    await page.goto('/shops/test-shop/checkout');
     await page.getByRole('button', { name: 'Lieferung' }).click();
     await page.getByLabel('Ihre Postleitzahl').fill('10115');
     await page.getByRole('button', { name: 'Prüfen' }).click();
@@ -1203,12 +1286,49 @@ test.describe('Delivery order in German', () => {
   });
 });
 
+test.describe('Not for delivery label in German', () => {
+  test.use({ locale: 'de-DE' });
+
+  test('the menu labels a dish that cannot be delivered', async ({ page }) => {
+    await mockBackend(page, {
+      language: 'de',
+      modes: DELIVERY_MODES,
+      delivery: ZONES,
+      products: [baseProduct, { ...baseProduct, id: 'p2', name: 'Fassbier', unavailableModes: ['delivery'] }],
+    });
+    await page.goto('/shops/test-shop');
+    await expect(page.getByText('Fassbier')).toBeVisible();
+    await expect(page.getByTestId('not-for-delivery')).toHaveText('Keine Lieferung');
+  });
+
+  test('checkout flags the dish in German', async ({ page }) => {
+    await bindDelivery(page);
+    await page.addInitScript(() =>
+      localStorage.setItem(
+        'cart_v1:test-shop',
+        JSON.stringify([{ key: 'p2::::', id: 'p2', name: 'Fassbier', price: 400, quantity: 1 }]),
+      ),
+    );
+    await mockBackend(page, {
+      language: 'de',
+      modes: DELIVERY_MODES,
+      delivery: ZONES,
+      quote: deliveryQuote,
+      products: [{ ...baseProduct, id: 'p2', name: 'Fassbier', unavailableModes: ['delivery'] }],
+    });
+    await page.goto('/shops/test-shop/checkout');
+    await expect(page.getByTestId('delivery-unavailable')).toContainText('Nicht für Lieferung');
+    await expect(page.getByTestId('delivery-unavailable').getByRole('button', { name: 'Stattdessen abholen' })).toBeVisible();
+  });
+});
+
 test.describe('Zero fee and minimum in German', () => {
   test.use({ locale: 'de-DE' });
 
   test('German free delivery and omitted minimum', async ({ page }) => {
+    await seedCart(page);
     await mockBackend(page, { language: 'de', modes: DELIVERY_MODES, delivery: ZERO_ZONES });
-    await page.goto('/shops/test-shop');
+    await page.goto('/shops/test-shop/checkout');
     await page.getByRole('button', { name: 'Lieferung' }).click();
 
     const check = async (postcode: string) => {
@@ -1853,7 +1973,8 @@ test.describe('Cart in the top bar', () => {
 
     const cart = page.getByRole('dialog', { name: 'Your order' });
     await expect(cart.getByText('Carbonara')).toBeVisible();
-    await expect(cart.getByText('Collection · ready in about 20 min')).toBeVisible();
+    // nothing is chosen on the menu, so the cart carries no collection/delivery hint
+    await expect(cart.getByText(/Collection ·/)).toHaveCount(0);
     await cart.getByRole('button', { name: 'One more Carbonara' }).click();
     await expect(cart.getByText('2 items')).toBeVisible();
     await expect(cart.getByText('€10.50 each')).toBeVisible();
@@ -1886,46 +2007,19 @@ test.describe('Cart in the top bar', () => {
     await expect(page).toHaveURL(/\/shops\/test-shop\/checkout$/);
   });
 
-  test('on delivery it shows how far the order is from the minimum', async ({ page }) => {
+  test('on a delivery shop the menu cart shows no fulfilment hint, even with a stored postcode', async ({ page }) => {
     await mockBackend(page, { modes: DELIVERY_MODES, delivery: ZONES, quote: deliveryQuote });
     await bindDelivery(page);
-    await page.addInitScript(() =>
-      localStorage.setItem(
-        'cart_v1:test-shop',
-        JSON.stringify([{ key: 'p1::::', id: 'p1', name: 'Carbonara', price: 750, quantity: 1 }]),
-      ),
-    );
-    await page.goto('/shops/test-shop');
-    await page.getByRole('button', { name: 'Cart' }).click();
-    const cart = page.getByRole('dialog', { name: 'Your order' });
-
-    await expect(cart.getByText('Delivery to 10115 · about 45 min')).toBeVisible();
-    await expect(cart.getByText('€2.50 to go until the minimum order for delivery (€10.00)')).toBeVisible();
-    await cart.getByRole('button', { name: 'One more Carbonara' }).click();
-    await expect(cart.getByText('The delivery fee of €2.50 is added at checkout.')).toBeVisible();
-  });
-
-  test('on delivery a zero fee shows the free-delivery note once a postcode is chosen', async ({ page }) => {
-    await mockBackend(page, { modes: DELIVERY_MODES, delivery: ZERO_ZONES });
-    await bindDelivery(page, '20095');
     await seedCart(page);
     await page.goto('/shops/test-shop');
-    await page.getByRole('button', { name: 'Cart' }).click();
-    const cart = page.getByRole('dialog', { name: 'Your order' });
-    await expect(cart.getByText('Free delivery')).toBeVisible();
-    await expect(cart.getByText(/delivery fee of/)).toHaveCount(0);
-  });
-
-  test('on delivery the cart shows no fee note before a postcode is chosen', async ({ page }) => {
-    await mockBackend(page, { modes: DELIVERY_MODES, delivery: ZERO_ZONES });
-    await seedCart(page);
-    await page.goto('/shops/test-shop');
-    await page.getByRole('button', { name: 'Delivery' }).click();
     await page.getByRole('button', { name: 'Cart' }).click();
     const cart = page.getByRole('dialog', { name: 'Your order' });
     await expect(cart.getByText('Carbonara')).toBeVisible();
-    await expect(cart.getByText('Free delivery')).toHaveCount(0);
+    await expect(cart.getByText(/Delivery to/)).toHaveCount(0);
+    await expect(cart.getByText(/Collection ·/)).toHaveCount(0);
+    await expect(cart.getByText(/to go until the minimum/)).toHaveCount(0);
     await expect(cart.getByText(/delivery fee of/)).toHaveCount(0);
+    await expect(cart.getByText('Free delivery')).toHaveCount(0);
   });
 
   test('on a phone the cart is a bottom sheet that fits the screen', async ({ page }) => {
@@ -1951,7 +2045,7 @@ test.describe('Cart in German', () => {
     await page.goto('/shops/test-shop');
     await page.getByRole('button', { name: 'Warenkorb' }).click();
     const cart = page.getByRole('dialog', { name: 'Ihre Bestellung' });
-    await expect(cart.getByText('Abholung · fertig in ca. 20 Min.')).toBeVisible();
+    await expect(cart.getByText(/Abholung ·/)).toHaveCount(0);
     await expect(cart.getByRole('button', { name: 'Zur Kasse' })).toBeVisible();
     await expect(cart.getByText('Zwischensumme')).toBeVisible();
   });

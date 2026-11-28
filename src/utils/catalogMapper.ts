@@ -116,6 +116,7 @@ export const mapApiProductToProduct = (
   isAvailable: product.isAvailable ?? true,
   soldOut: product.soldOut ?? false,
   ageRestricted: product.ageRestricted ?? false,
+  unavailableModes: product.unavailableModes ?? [],
   ...(activeOfferCents(product) !== null
     ? {
         price: centsToDollars(activeOfferCents(product) ?? 0),
@@ -161,3 +162,23 @@ export const mapApiProductToProduct = (
     })),
   })),
 });
+
+/**
+ * A dish leaves the menu only when it is unavailable in every non-table mode the shop offers
+ * (the way of ordering is chosen at checkout, so a dish that works for either stays visible).
+ */
+export const hiddenEverywhere = (
+  unavailableModes: readonly string[] | null | undefined,
+  offeredModes: readonly string[] | null | undefined,
+): boolean => {
+  const nonTable = (offeredModes?.length ? offeredModes : ['collection']).filter((m) => m !== 'dine_in');
+  if (nonTable.length === 0) return false;
+  return nonTable.every((m) => (unavailableModes ?? []).includes(m));
+};
+
+/** Menu label "Not for delivery": delivery is offered, no table is bound, and the dish cannot be delivered. */
+export const isNotForDelivery = (
+  unavailableModes: readonly string[] | null | undefined,
+  offeredModes: readonly string[] | null | undefined,
+  hasTable: boolean,
+): boolean => !hasTable && (offeredModes ?? []).includes('delivery') && (unavailableModes ?? []).includes('delivery');
