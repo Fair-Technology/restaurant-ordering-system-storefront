@@ -1,4 +1,5 @@
 import SkipLink from '../../shared/SkipLink';
+import { addActiveOrder } from '../../utils/activeOrders';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { toComboChoiceDtos } from '../../utils/combo';
 import { readOtherTime } from '../../utils/otherTimeChoice';
@@ -398,6 +399,11 @@ const CheckoutPage: React.FC = () => {
       if (res.data.kind === 'placed') {
         dispatch(clearCart());
         clearCheckoutDetails(slug ?? '');
+        addActiveOrder(slug ?? '', {
+          orderId: res.data.orderId,
+          accessToken: res.data.accessToken,
+          createdAt: Date.now(),
+        });
         navigate(orderPath(slug, res.data.orderId, res.data.accessToken), { replace: true });
       } else {
         setSentCharges({ deliveryFeeCents: sentFee, discount: sentDiscount });
@@ -479,6 +485,11 @@ const CheckoutPage: React.FC = () => {
     if (!checkoutData) return;
     dispatch(clearCart());
     clearCheckoutDetails(slug ?? '');
+    addActiveOrder(slug ?? '', {
+      orderId: checkoutData.orderId,
+      accessToken: checkoutData.accessToken,
+      createdAt: Date.now(),
+    });
     navigate(orderPath(slug, checkoutData.orderId, checkoutData.accessToken), { replace: true });
   }
 
