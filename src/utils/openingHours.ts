@@ -169,7 +169,8 @@ const calendarParts = (d: Date, timeZone?: string) => {
 };
 
 /**
- * The first opening after `closureEnd`, skipping forward through any further closure that is
+ * The reopening instant after `closureEnd`: `closureEnd` itself when it already falls inside an
+ * opening window, otherwise the next window start. Skips forward through any further closure that is
  * already active right when the previous one ends (back-to-back closures). Returns the absolute
  * instant, or null when no opening is known within the data given (no opening hours set, or a
  * closure with a bad/non-advancing `end`).
@@ -182,7 +183,21 @@ export function nextOpeningAfterClosure(
 ): Date | null {
   let from = closureEnd;
   const guardLimit = Math.max(10, (closures?.length ?? 0) + 5);
+  const advancePast = (covering: ShopClosure): Date | null => {
+    const end = new Date(covering.end);
+    if (!Number.isFinite(end.getTime()) || end.getTime() <= from.getTime()) return null;
+    return end;
+  };
   for (let i = 0; i < guardLimit; i++) {
+    const coveringNow = activeClosure(closures, from);
+    if (coveringNow) {
+      const end = advancePast(coveringNow);
+      if (!end) return null;
+      from = end;
+      continue;
+    }
+    // Already inside an opening window (incl. midnight-spanning / 24h days): reopens right now.
+    if (openState(hours, from, timeZone).open) return from;
     const next = nextOpening(hours, from, timeZone);
     if (!next) return null;
     const { y, m, day } = calendarParts(from, timeZone);
@@ -191,8 +206,8 @@ export function nextOpeningAfterClosure(
     const instant = zonedTimeToUtc(anchor.getUTCFullYear(), anchor.getUTCMonth() + 1, anchor.getUTCDate(), hh, mm, timeZone);
     const covering = activeClosure(closures, instant);
     if (!covering) return instant;
-    const end = new Date(covering.end);
-    if (!Number.isFinite(end.getTime()) || end.getTime() <= from.getTime()) return null;
+    const end = advancePast(covering);
+    if (!end) return null;
     from = end;
   }
   return null;
