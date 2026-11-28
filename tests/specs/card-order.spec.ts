@@ -960,7 +960,7 @@ function freeDeliveryQuote(body: Json): Json {
 }
 
 async function chooseEnglishPostcode(page: Page, postcode: string) {
-  await page.getByRole('button', { name: 'Delivery' }).click();
+  await page.getByRole('radio', { name: /^Delivery/ }).click();
   await page.getByLabel('Your postcode').fill(postcode);
   await page.getByRole('button', { name: 'Check' }).click();
 }
@@ -1002,21 +1002,36 @@ test.describe('Delivery order', () => {
     await seedCart(page);
     await mockBackend(page, { modes: DELIVERY_MODES, delivery: ZONES, quote: deliveryQuote });
     await page.goto('/shops/test-shop/checkout');
-    await page.getByRole('button', { name: 'Delivery' }).click();
+    await page.getByRole('radio', { name: /^Delivery/ }).click();
     await page.getByLabel('Your postcode').fill('10999');
     await page.getByRole('button', { name: 'Check' }).click();
     await expect(
       page.getByText("We don't deliver to 10999. You can collect your order instead."),
     ).toBeVisible();
     await page.getByRole('button', { name: 'Collect instead' }).click();
-    await expect(page.getByRole('button', { name: 'Collection' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('radio', { name: /^Collection/ })).toBeChecked();
 
-    await page.getByRole('button', { name: 'Delivery' }).click();
+    await page.getByRole('radio', { name: /^Delivery/ }).click();
     await page.getByLabel('Your postcode').fill('10 115');
     await page.getByRole('button', { name: 'Check' }).click();
-    await expect(
-      page.getByText('Delivery to 10115 · fee €2.50 · minimum order €10.00 · about 45 min'),
-    ).toBeVisible();
+    await expect(page.getByText('Delivering to 10115')).toBeVisible();
+    await expect(page.getByTestId('mode-sub-delivery')).toHaveText('About 45 min · €2.50');
+  });
+
+  test('the choice is a radio pair: Collection preselected, delivery fee unknown until a postcode resolves (en)', async ({ page }) => {
+    await seedCart(page);
+    await mockBackend(page, { modes: DELIVERY_MODES, delivery: ZONES });
+    await page.goto('/shops/test-shop/checkout');
+    const radios = page.getByTestId('fulfilment-choice').getByRole('radio');
+    await expect(radios).toHaveCount(2);
+    await expect(page.getByRole('radio', { name: /^Collection/ })).toBeChecked();
+    await expect(page.getByRole('radio', { name: /^Delivery/ })).not.toBeChecked();
+    await expect(page.getByTestId('mode-sub-collection')).toContainText('free');
+    await expect(page.getByTestId('mode-sub-delivery')).toHaveText('About 45 min · fee depends on postcode');
+    await page.getByRole('radio', { name: /^Delivery/ }).check();
+    await expect(page.getByRole('radio', { name: /^Collection/ })).not.toBeChecked();
+    await expect(page.getByLabel('Your postcode')).toBeVisible();
+    await expect(page.getByTestId('mode-sub-delivery')).toContainText('fee depends on postcode');
   });
 
   test('a zero fee reads "Free delivery" and a zero minimum is left out', async ({ page }) => {
@@ -1025,19 +1040,20 @@ test.describe('Delivery order', () => {
     await page.goto('/shops/test-shop/checkout');
 
     await chooseEnglishPostcode(page, '60386');
-    await expect(page.getByText('Delivery to 60386 · fee €2.00 · about 45 min')).toBeVisible();
+    await expect(page.getByText('Delivering to 60386')).toBeVisible();
+    await expect(page.getByTestId('mode-sub-delivery')).toHaveText('About 45 min · €2.00');
 
     await page.getByRole('button', { name: 'Change postcode' }).click();
     await page.getByLabel('Your postcode').fill('20095');
     await page.getByRole('button', { name: 'Check' }).click();
-    await expect(page.getByText('Delivery to 20095 · Free delivery · about 45 min')).toBeVisible();
+    await expect(page.getByText('Delivering to 20095')).toBeVisible();
+    await expect(page.getByTestId('mode-sub-delivery')).toHaveText('About 45 min · free');
 
     await page.getByRole('button', { name: 'Change postcode' }).click();
     await page.getByLabel('Your postcode').fill('80331');
     await page.getByRole('button', { name: 'Check' }).click();
-    await expect(
-      page.getByText('Delivery to 80331 · Free delivery · minimum order €15.00 · about 45 min'),
-    ).toBeVisible();
+    await expect(page.getByText('Delivering to 80331')).toBeVisible();
+    await expect(page.getByTestId('mode-sub-delivery')).toHaveText('About 45 min · free');
   });
 
   test('checkout and payment recap say "Free delivery" instead of a zero amount', async ({ page }) => {
@@ -1135,13 +1151,13 @@ test.describe('Delivery order', () => {
     await seedCart(page);
     await page.goto('/shops/test-shop');
     await expect(page.getByText('Carbonara').first()).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Delivery' })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Collection' })).toHaveCount(0);
+    await expect(page.getByRole('radio', { name: /^Delivery/ })).toHaveCount(0);
+    await expect(page.getByRole('radio', { name: /^Collection/ })).toHaveCount(0);
     await expect(page.getByLabel('Your postcode')).toHaveCount(0);
     await expect(page.getByText(/ready in about/)).toHaveCount(0);
     await page.getByRole('button', { name: /cart/i }).first().click();
     await expect(page.getByText(/Collection ·/)).toHaveCount(0);
-    await expect(page.getByText(/Delivery to/)).toHaveCount(0);
+    await expect(page.getByText(/Delivering to/)).toHaveCount(0);
   });
 
   test('a dish only available for pickup is flagged in the basket and blocks paying until resolved', async ({ page }) => {
@@ -1194,7 +1210,7 @@ test.describe('Delivery order', () => {
     await expect(page.getByTestId('delivery-unavailable')).toHaveCount(1);
     await expect(pay).toBeDisabled();
     await page.getByTestId('delivery-unavailable').getByRole('button', { name: 'Switch to Collection' }).click();
-    await expect(page.getByRole('button', { name: 'Collection' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('radio', { name: /^Collection/ })).toBeChecked();
     await expect(page.getByTestId('delivery-unavailable')).toHaveCount(0);
     await expect(pay).toBeEnabled();
   });
@@ -1270,7 +1286,7 @@ test.describe('Delivery order', () => {
     ).toBeVisible();
     await expect(page.getByRole('button', { name: 'Continue to payment' })).toBeDisabled();
     await page.getByRole('button', { name: 'Switch to Collection' }).click();
-    await expect(page.getByRole('button', { name: 'Collection' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('radio', { name: /^Collection/ })).toBeChecked();
     await expect(page.getByText(/no longer delivers/)).toHaveCount(0);
   });
 
@@ -1352,12 +1368,13 @@ test.describe('Delivery order in German', () => {
     await seedCart(page);
     await mockBackend(page, { language: 'de', modes: DELIVERY_MODES, delivery: ZONES });
     await page.goto('/shops/test-shop/checkout');
-    await page.getByRole('button', { name: 'Lieferung' }).click();
+    await expect(page.getByRole('radio', { name: /^Abholung|^Abholen/ })).toBeChecked();
+    await expect(page.getByTestId('mode-sub-delivery')).toHaveText('Etwa 45 Min. · Gebühr je nach Postleitzahl');
+    await page.getByRole('radio', { name: /^Lieferung/ }).click();
     await page.getByLabel('Ihre Postleitzahl').fill('10115');
     await page.getByRole('button', { name: 'Prüfen' }).click();
-    await expect(
-      page.getByText(/Lieferung nach 10115 · Liefergebühr 2,50\s€ · Mindestbestellwert 10,00\s€ · ca\. 45 Min\./),
-    ).toBeVisible();
+    await expect(page.getByText('Lieferung an 10115')).toBeVisible();
+    await expect(page.getByTestId('mode-sub-delivery')).toHaveText(/^Etwa 45 Min\. · 2,50\s€$/);
   });
 });
 
@@ -1404,24 +1421,23 @@ test.describe('Zero fee and minimum in German', () => {
     await seedCart(page);
     await mockBackend(page, { language: 'de', modes: DELIVERY_MODES, delivery: ZERO_ZONES });
     await page.goto('/shops/test-shop/checkout');
-    await page.getByRole('button', { name: 'Lieferung' }).click();
+    await page.getByRole('radio', { name: /^Lieferung/ }).click();
 
     const check = async (postcode: string) => {
       await page.getByLabel('Ihre Postleitzahl').fill(postcode);
       await page.getByRole('button', { name: 'Prüfen' }).click();
     };
     await check('60386');
-    await expect(
-      page.getByText(/^Lieferung nach 60386 · Liefergebühr 2,00\s€ · ca\. 45 Min\.$/),
-    ).toBeVisible();
+    await expect(page.getByText('Lieferung an 60386')).toBeVisible();
+    await expect(page.getByTestId('mode-sub-delivery')).toHaveText(/^Etwa 45 Min\. · 2,00\s€$/);
     await page.getByRole('button', { name: 'Postleitzahl ändern' }).click();
     await check('20095');
-    await expect(page.getByText('Lieferung nach 20095 · Kostenlose Lieferung · ca. 45 Min.')).toBeVisible();
+    await expect(page.getByText('Lieferung an 20095')).toBeVisible();
+    await expect(page.getByTestId('mode-sub-delivery')).toHaveText('Etwa 45 Min. · kostenlos');
     await page.getByRole('button', { name: 'Postleitzahl ändern' }).click();
     await check('80331');
-    await expect(
-      page.getByText(/^Lieferung nach 80331 · Kostenlose Lieferung · Mindestbestellwert 15,00\s€ · ca\. 45 Min\.$/),
-    ).toBeVisible();
+    await expect(page.getByText('Lieferung an 80331')).toBeVisible();
+    await expect(page.getByTestId('mode-sub-delivery')).toHaveText('Etwa 45 Min. · kostenlos');
   });
 });
 

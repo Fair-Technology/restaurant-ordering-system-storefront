@@ -91,7 +91,7 @@ test.describe('Delivery postcode format', () => {
     );
     await page.goto('/shops/test-shop/checkout');
 
-    await page.getByRole('button', { name: /^Delivery/ }).click();
+    await page.getByRole('radio', { name: /^Delivery/ }).click();
     const input = page.getByLabel('Your postcode');
     const check = page.getByRole('button', { name: 'Check', exact: true });
     const collect = page.getByRole('button', { name: 'Collect instead' });
@@ -111,7 +111,7 @@ test.describe('Delivery postcode format', () => {
     await input.clear();
     await input.fill('10115');
     await check.click();
-    await expect(page.getByText(/Delivery to 10115/)).toBeVisible();
+    await expect(page.getByText(/Delivering to 10115/)).toBeVisible();
     await expect(page.getByRole('button', { name: 'Change' })).toBeVisible();
     await expect(page.getByText(/We don't deliver to/)).toHaveCount(0);
     await expect(page.getByText('Please enter a 5-digit postcode.')).toHaveCount(0);

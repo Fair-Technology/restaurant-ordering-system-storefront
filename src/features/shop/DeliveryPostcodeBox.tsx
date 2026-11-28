@@ -6,12 +6,10 @@ import { isWellFormedPostcode, normalisePostcode, postcodeFormatFor, zoneFor } f
 interface DeliveryPostcodeBoxProps {
   zones: DeliveryZoneDto[];
   postcode: string | null;
-  deliveryMinutes: number;
   countryCode: string | null;
   onChoose: (postcode: string) => void;
   onCollect: () => void;
   copy: OrderCopy;
-  formatCents: (cents: number) => string;
 }
 
 type PostcodeError = { kind: 'malformed'; digits: number } | { kind: 'notServed'; postcode: string };
@@ -19,12 +17,10 @@ type PostcodeError = { kind: 'malformed'; digits: number } | { kind: 'notServed'
 const DeliveryPostcodeBox: React.FC<DeliveryPostcodeBoxProps> = ({
   zones,
   postcode,
-  deliveryMinutes,
   countryCode,
   onChoose,
   onCollect,
   copy,
-  formatCents,
 }) => {
   const [input, setInput] = useState(postcode ?? '');
   const [error, setError] = useState<PostcodeError | null>(null);
@@ -49,17 +45,10 @@ const DeliveryPostcodeBox: React.FC<DeliveryPostcodeBoxProps> = ({
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-6 pt-3">
+    <div className="border-t border-[#efe7de] pt-3">
       {!editing && zone ? (
-        <div className="flex flex-wrap items-center gap-3 text-sm text-gray-700">
-          <span>
-            {copy.deliverySummary(
-              zone.postcode,
-              zone.feeCents === 0 ? null : formatCents(zone.feeCents),
-              zone.minOrderCents === 0 ? null : formatCents(zone.minOrderCents),
-              deliveryMinutes,
-            )}
-          </span>
+        <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-gray-700">
+          <span>{copy.deliveringTo(zone.postcode)}</span>
           <button type="button" onClick={() => setEditing(true)} className="underline text-gray-600">
             {copy.deliveryChange}
           </button>
