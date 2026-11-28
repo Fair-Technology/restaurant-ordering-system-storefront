@@ -762,7 +762,7 @@ test.describe('Table order', () => {
     await page.goto('/shops/test-shop?t=7');
     await expect(page.getByText('Carbonara').first()).toBeVisible();
     await expect(page.getByRole('img', { name: 'Ordering for table 7' })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Not at this table? Order for collection instead' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Not at table 7? Collect instead' })).toHaveCount(0);
     await expect(page).toHaveURL(/\/shops\/test-shop$/);
     await expect(page.getByText('How would you like your order?')).toHaveCount(0);
   });
@@ -876,7 +876,7 @@ test.describe('Table order', () => {
     await page.goto('/shops/test-shop/checkout');
     await expect(page.getByRole('img', { name: 'Ordering for table 7' })).toBeVisible();
     await expect(page.getByTestId('fulfilment-choice')).toHaveCount(0);
-    await page.getByRole('button', { name: 'Not at this table? Order for collection instead' }).click();
+    await page.locator('section').filter({ has: page.getByRole('heading', { name: 'Basket' }) }).getByRole('button', { name: 'Not at table 7? Collect instead' }).click();
     await expect(page.getByRole('img', { name: 'Ordering for table 7' })).toHaveCount(0);
     await expect(page.getByTestId('fulfilment-choice')).toBeVisible();
     await expect(page.getByRole('radio', { name: /^Collection/ })).toBeChecked();
@@ -928,7 +928,7 @@ test.describe('Table order in German', () => {
     await expect(page.getByRole('img', { name: 'Bestellung für Tisch 7' })).toHaveCount(0);
     await page.goto('/shops/test-shop/checkout');
     await expect(page.getByRole('img', { name: 'Bestellung für Tisch 7' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Nicht an diesem Tisch? Stattdessen abholen' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Nicht an Tisch 7? Zur Abholung' })).toBeVisible();
   });
 });
 

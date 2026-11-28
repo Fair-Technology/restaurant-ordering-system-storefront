@@ -593,6 +593,15 @@ const CheckoutPage: React.FC = () => {
             <Link to={`/shops/${slug}`} className="flex h-12 items-center justify-center rounded-full bg-gray-900 px-6 text-[15px] font-bold text-white">
               {copy.backToMenu}
             </Link>
+            {table && (
+              <button
+                type="button"
+                onClick={unbind}
+                className="inline-flex min-h-11 min-w-0 max-w-full items-center whitespace-normal break-words px-1 py-2 text-xs text-[#9a9289] underline underline-offset-2 hover:text-[#5c524b]"
+              >
+                {copy.leaveTableAt(table)}
+              </button>
+            )}
           </div>
         </main>
         <Footer slug={slug} />
@@ -660,17 +669,12 @@ const CheckoutPage: React.FC = () => {
                 {step === 'info' ? copy.checkoutTitle : copy.paymentTitle}
               </h1>
               {step === 'info' && table && (
-                <>
-                  <TableSignBadge
-                    size="sm"
-                    label={table}
-                    kicker={copy.tableBadgeKicker}
-                    accessibleLabel={copy.orderingForTable(table)}
-                  />
-                  <button type="button" onClick={unbind} className="text-sm text-gray-600 underline">
-                    {copy.leaveTable}
-                  </button>
-                </>
+                <TableSignBadge
+                  size="sm"
+                  label={table}
+                  kicker={copy.tableBadgeKicker}
+                  accessibleLabel={copy.orderingForTable(table)}
+                />
               )}
             </div>
           </div>
@@ -715,6 +719,8 @@ const CheckoutPage: React.FC = () => {
                       clashIndexes={clashIndexes}
                       deliveryUnavailableIndexes={deliveryUnavailableIndexes}
                       onSwitchToPickup={switchToPickup}
+                      table={table}
+                      onLeaveTable={unbind}
                     />
                     <PausedNotice
                       role={pausedRole}
@@ -760,6 +766,8 @@ const CheckoutPage: React.FC = () => {
                   clashIndexes={clashIndexes}
                   deliveryUnavailableIndexes={deliveryUnavailableIndexes}
                   onSwitchToPickup={switchToPickup}
+                  table={table}
+                  onLeaveTable={unbind}
                 />
 
                 {!table && visibleModes.length > 1 && (
