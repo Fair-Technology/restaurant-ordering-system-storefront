@@ -1,5 +1,9 @@
 import { test, expect, type Page } from '@playwright/test';
 
+const DEFAULT_HERO = 'https://cover.test/platform/default.jpg';
+const DEFAULT_HERO_CARD = 'https://cover.test/platform/default-card.jpg';
+const OWN_COVER = 'https://cover.test/shops/shop-t/cover.jpg';
+
 async function mockShop(page: Page, branding: Record<string, unknown> | null) {
   await page.route('**/api/shops/slug/test-shop', async (route) => {
     await route.fulfill({
@@ -158,5 +162,68 @@ test.describe('Cover image', () => {
       console.log(`name gap at ${width}px: ${gap.toFixed(1)}`);
       expect(gap).toBeGreaterThanOrEqual(14);
     }
+  });
+});
+
+test.describe('Platform default banner', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.route('https://cover.test/**', (r) => r.abort());
+  });
+
+  test('shop without its own cover shows the platform default, not the bundled photo', async ({ page }) => {
+    await mockShop(page, { heroImageUrl: null, showHero: true, defaultHeroImageUrl: DEFAULT_HERO, defaultHeroCardImageUrl: DEFAULT_HERO_CARD });
+    await page.goto('/shops/test-shop');
+    await expect(page.getByTestId('shop-hero-image')).toHaveAttribute('src', DEFAULT_HERO);
+  });
+
+  test('falls back to the bundled photo when the API sends no default', async ({ page }) => {
+    await mockShop(page, { heroImageUrl: null, showHero: true, defaultHeroImageUrl: null, defaultHeroCardImageUrl: null });
+    await page.goto('/shops/test-shop');
+    await expect(page.getByTestId('shop-hero-image')).toHaveAttribute('src', /default-cover/);
+  });
+
+  test("the shop's own cover wins over a platform default", async ({ page }) => {
+    await mockShop(page, { heroImageUrl: OWN_COVER, showHero: true, defaultHeroImageUrl: DEFAULT_HERO, defaultHeroCardImageUrl: DEFAULT_HERO_CARD });
+    await page.goto('/shops/test-shop');
+    await expect(page.getByTestId('shop-hero-image')).toHaveAttribute('src', OWN_COVER);
+  });
+
+  test('banner switched off shows no hero, even if a default is sent', async ({ page }) => {
+    const requested: string[] = [];
+    page.on('request', (r) => requested.push(r.url()));
+    await mockShop(page, { heroImageUrl: null, showHero: false, defaultHeroImageUrl: DEFAULT_HERO, defaultHeroCardImageUrl: DEFAULT_HERO_CARD });
+    await page.goto('/shops/test-shop');
+    await expect(page.getByText('Test Shop').first()).toBeVisible();
+    await expect(page.getByTestId('shop-hero')).toHaveCount(0);
+    await page.waitForLoadState('networkidle');
+    expect(requested.some((u) => u.includes('platform/default'))).toBe(false);
+  });
+
+  test('home page cards use the card variant of the platform default, and own cover / built-in otherwise', async ({ page }) => {
+    const shop = (id: string, branding: Record<string, unknown>) => ({
+      id, slug: id, name: id, address: { city: null, postcode: null },
+      branding: { logoUrl: null, accentColor: null, ...branding },
+      openingHours: {}, timezone: 'Europe/Berlin', ordersPaused: false, closures: [],
+    });
+    await page.route('**/api/shops/public', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          shops: [
+            shop('with-default', { heroImageUrl: null, showHero: true, defaultHeroImageUrl: DEFAULT_HERO, defaultHeroCardImageUrl: DEFAULT_HERO_CARD }),
+            shop('with-own', { heroImageUrl: OWN_COVER, showHero: true, defaultHeroImageUrl: null, defaultHeroCardImageUrl: null }),
+            shop('with-nothing', { heroImageUrl: null, showHero: true, defaultHeroImageUrl: null, defaultHeroCardImageUrl: null }),
+          ],
+        }),
+      }),
+    );
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto('/');
+    const cards = page.getByTestId('shop-card');
+    await expect(cards).toHaveCount(3);
+    await expect(cards.nth(0).locator('img[alt=""]').first()).toHaveAttribute('src', DEFAULT_HERO_CARD);
+    await expect(cards.nth(1).locator('img[alt=""]').first()).toHaveAttribute('src', OWN_COVER);
+    await expect(cards.nth(2).locator('img[alt=""]').first()).toHaveAttribute('src', /default-cover/);
   });
 });

@@ -9,6 +9,9 @@ export type ShopBranding = {
   heroImageUrl?: string | null;
   accentColor?: string | null;
   showHero?: boolean;
+  // Platform default banner, computed by the API (null when the shop has its own cover, the banner is off, or none is set)
+  defaultHeroImageUrl?: string | null;
+  defaultHeroCardImageUrl?: string | null;
 };
 
 export type ShopWithBranding = ShopResponse & {
@@ -23,6 +26,8 @@ export type ResolvedBranding = {
   // null when no logo is uploaded — render <ShopLogo> to show initials instead
   logoUrl: string | null;
   heroImageUrl: string;
+  // Variant for list cards: own cover, else platform default card image, else the built-in photo
+  heroCardImageUrl: string;
   // false when the shop switched its banner off: show no banner at all, not even the default photo
   showHero: boolean;
   accentColor: string;
@@ -34,7 +39,11 @@ export const resolveShopBranding = (
   branding?: ShopBranding | null
 ): ResolvedBranding => ({
   logoUrl: branding?.logoUrl || null,
-  heroImageUrl: branding?.heroImageUrl || DEFAULT_BRANDING.heroImageUrl,
+  // Precedence: own cover -> platform default -> built-in photo
+  heroImageUrl:
+    branding?.heroImageUrl || branding?.defaultHeroImageUrl || DEFAULT_BRANDING.heroImageUrl,
+  heroCardImageUrl:
+    branding?.heroImageUrl || branding?.defaultHeroCardImageUrl || DEFAULT_BRANDING.heroImageUrl,
   showHero: branding?.showHero !== false,
   accentColor: HEX_COLOR_PATTERN.test(branding?.accentColor ?? '')
     ? (branding!.accentColor as string)
