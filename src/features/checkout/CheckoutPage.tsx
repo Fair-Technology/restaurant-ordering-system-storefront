@@ -644,9 +644,19 @@ const CheckoutPage: React.FC = () => {
                 {copy.backToDetails}
               </button>
             )}
-            <h1 className="font-display text-[32px] font-semibold leading-tight text-gray-900 sm:text-[40px]">
-              {step === 'info' ? copy.checkoutTitle : copy.paymentTitle}
-            </h1>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <h1 className="font-display text-[32px] font-semibold leading-tight text-gray-900 sm:text-[40px]">
+                {step === 'info' ? copy.checkoutTitle : copy.paymentTitle}
+              </h1>
+              {step === 'info' && table && (
+                <TableSignBadge
+                  size="sm"
+                  label={table}
+                  kicker={copy.tableBadgeKicker}
+                  accessibleLabel={copy.orderingForTable(table)}
+                />
+              )}
+            </div>
           </div>
           <ol aria-label={copy.stepsLabel} className="flex items-center gap-2.5 text-[13px] font-semibold sm:text-sm">
             <li className={`flex items-center gap-2 ${step === 'payment' ? 'text-[#4a413b]' : 'text-gray-900'}`} aria-current={step === 'info' ? 'step' : undefined}>
@@ -702,16 +712,9 @@ const CheckoutPage: React.FC = () => {
                   </>
                 ) : (
                   <>
-                {(tableNotice || table || (quote && (!allOk || quote.paymentMethods.length === 0 || !quote.openNow || !servedNow))) && (
+                {(tableNotice || (quote && (!allOk || quote.paymentMethods.length === 0 || !quote.openNow || !servedNow))) && (
                   <div className="flex flex-col gap-3">
                     {tableNotice && <p className={warnBox}>{tableNotice}</p>}
-                    {table && (
-                      <TableSignBadge
-                        label={table}
-                        kicker={copy.tableBadgeKicker}
-                        accessibleLabel={copy.orderingForTable(table)}
-                      />
-                    )}
                     {quote && !allOk && (
                       <QuoteNotice
                         lines={quote.lines.filter((l) => !deliveryUnavailableIndexes.includes(l.index))}
