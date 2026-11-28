@@ -20,7 +20,7 @@ const baseProduct = {
   spice: null,
 };
 
-const allDay = Array.from({ length: 7 }, (_, d) => ({ dayOfWeek: d, opensAt: '00:00', closesAt: '23:59' }));
+const allDay = Object.fromEntries(['mon','tue','wed','thu','fri','sat','sun'].map((d) => [d, [{ open: '00:00', close: '23:59' }]]));
 
 function shop(isOffline: boolean) {
   return {
