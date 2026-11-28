@@ -192,13 +192,12 @@ export interface OrderCopy {
   cancelHint: string;
   orderAgain: string;
   emailedCopy: string;
-  tableBanner: (label: string) => string;
+  tableBadgeKicker: string;
   leaveTable: string;
   tableInvalid: string;
   orderingForTable: (label: string) => string;
   tableExpired: string;
   dineInOff: string;
-  tableLine: (label: string) => string;
   whenTitle: string;
   whenAsap: (minutes: number) => string;
   whenLater: string;
@@ -548,13 +547,12 @@ const en: OrderCopy = {
   cancelHint: 'Changed your mind? You can cancel until the restaurant accepts.',
   orderAgain: 'Order again',
   emailedCopy: 'We have emailed you a confirmation.',
-  tableBanner: (l) => `Table ${l} · Dine in`,
+  tableBadgeKicker: 'TABLE',
   leaveTable: 'Not at this table? Order for collection instead',
   tableInvalid: 'This table QR code is not valid. Please ask a member of staff.',
   orderingForTable: (l) => `Ordering for table ${l}`,
   tableExpired: 'Your table session has expired. Please scan the QR code on your table again.',
   dineInOff: 'This restaurant is not taking table orders right now. You can order for collection.',
-  tableLine: (l) => `Table ${l}`,
   whenTitle: 'When?',
   whenAsap: (m) => `As soon as possible (about ${m} min)`,
   whenLater: 'Later',
@@ -909,13 +907,12 @@ const de: OrderCopy = {
   cancelHint: 'Doch anders entschieden? Stornieren ist möglich, bis das Restaurant annimmt.',
   orderAgain: 'Erneut bestellen',
   emailedCopy: 'Wir haben Ihnen eine Bestätigung per E-Mail geschickt.',
-  tableBanner: (l) => `Tisch ${l} · Vor Ort`,
+  tableBadgeKicker: 'TISCH',
   leaveTable: 'Nicht an diesem Tisch? Stattdessen abholen',
   tableInvalid: 'Dieser Tisch-QR-Code ist ungültig. Bitte wenden Sie sich an das Personal.',
   orderingForTable: (l) => `Bestellung für Tisch ${l}`,
   tableExpired: 'Ihre Tischsitzung ist abgelaufen. Bitte scannen Sie den QR-Code auf Ihrem Tisch erneut.',
   dineInOff: 'Dieses Restaurant nimmt gerade keine Tischbestellungen an. Sie können zur Abholung bestellen.',
-  tableLine: (l) => `Tisch ${l}`,
   whenTitle: 'Wann?',
   whenAsap: (m) => `So bald wie möglich (ca. ${m} Min.)`,
   whenLater: 'Später',

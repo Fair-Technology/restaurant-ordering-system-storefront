@@ -10,6 +10,7 @@ import { Elements } from '@stripe/react-stripe-js';
 import { CheckoutPageSkeleton } from '../../shared/Skeletons';
 import NavBar from '../../shared/NavBar';
 import Footer from '../../shared/Footer';
+import TableSignBadge from '../../shared/TableSignBadge';
 import NotFound from '../../pages/NotFound';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { setActiveShop, setResolvedMenuLanguage } from '../../store/slices/shopSlice';
@@ -686,9 +687,11 @@ const CheckoutPage: React.FC = () => {
                   <div className="flex flex-col gap-3">
                     {tableNotice && <p className={warnBox}>{tableNotice}</p>}
                     {table && (
-                      <p className="rounded-2xl bg-white px-4 py-3 text-sm font-semibold text-gray-900 ring-1 ring-[#efe7de]">
-                        {copy.orderingForTable(table)}
-                      </p>
+                      <TableSignBadge
+                        label={table}
+                        kicker={copy.tableBadgeKicker}
+                        accessibleLabel={copy.orderingForTable(table)}
+                      />
                     )}
                     {quote && !allOk && (
                       <QuoteNotice
