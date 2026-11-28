@@ -719,7 +719,7 @@ const CheckoutPage: React.FC = () => {
                   onSwitchToPickup={switchToPickup}
                 />
 
-                {!table && (
+                {!table && visibleModes.length > 1 && (
                   <section className={`${card} flex flex-col gap-3 [&>div]:max-w-none [&>div]:px-0 [&>div]:pt-0`} data-testid="fulfilment-choice">
                     <FulfilmentModeBar
                       modes={visibleModes}
