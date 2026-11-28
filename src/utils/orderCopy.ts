@@ -611,7 +611,7 @@ const en: OrderCopy = {
     'The restaurant no longer delivers to this postcode. Choose collection or a different postcode.',
   notForDelivery: 'Not for delivery',
   notAvailableForDelivery: 'Not available for delivery',
-  switchToPickup: 'Switch to pickup',
+  switchToPickup: 'Switch to Collection',
   minutesSuffix: 'Min.',
   deliveryFeeChanged: 'The delivery fee has changed. Please check the new total.',
   deliveryOff: 'The restaurant is not delivering right now. You can collect your order instead.',

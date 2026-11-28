@@ -1074,6 +1074,62 @@ test.describe('Delivery order', () => {
     await expect(page.getByText('Carbonara')).toBeVisible();
   });
 
+  test('a German-only shop still shows the English label on the English page', async ({ page }) => {
+    await mockBackend(page, {
+      language: 'de', // the shop's only menu language; the catalog route returns it whatever `lang` is requested
+      modes: DELIVERY_MODES,
+      delivery: ZONES,
+      products: [baseProduct, { ...baseProduct, id: 'p2', name: 'Draught beer', unavailableModes: ['delivery'] }],
+    });
+    await page.goto('/shops/test-shop');
+    await expect(page.getByText('Draught beer')).toBeVisible();
+    await expect(page.getByTestId('not-for-delivery')).toHaveText('Not for delivery');
+  });
+
+  test('a dish not offered for delivery is flagged inline only, with no generic basket-changed notice', async ({ page }) => {
+    await bindDelivery(page);
+    await page.addInitScript(() =>
+      localStorage.setItem(
+        'cart_v1:test-shop',
+        JSON.stringify([{ key: 'p2::::', id: 'p2', name: 'Margherita', price: 1050, quantity: 1 }]),
+      ),
+    );
+    // What the backend sends for a line not offered in the chosen mode: status 'unavailable',
+    // price zeroed out of the subtotal, only the delivery fee left in the total.
+    const marginQuote = (_body: Json) => ({
+      ...okQuote,
+      fulfilmentMode: 'delivery',
+      lines: [
+        { index: 0, productId: 'p2', name: 'Margherita', quantity: 1, status: 'unavailable', unitPriceCents: null, expectedUnitPriceCents: null, lineTotalCents: null },
+      ],
+      subtotalCents: 0,
+      deliveryFeeCents: 200,
+      totalCents: 200,
+      postcodeServed: true,
+      minOrderAmountCents: 0,
+      prepMinutes: 45,
+    });
+    await mockBackend(page, {
+      modes: DELIVERY_MODES,
+      delivery: { zones: [{ postcode: '60386', feeCents: 200, minOrderCents: 0 }] },
+      quote: marginQuote,
+      products: [{ ...baseProduct, id: 'p2', name: 'Margherita', unavailableModes: ['delivery'] }],
+    });
+    await page.goto('/shops/test-shop/checkout');
+
+    await expect(page.getByTestId('delivery-unavailable')).toHaveCount(1);
+    await expect(page.getByTestId('delivery-unavailable')).toContainText('Not available for delivery');
+
+    await expect(page.getByText('Your basket has changed')).toHaveCount(0);
+    await expect(page.getByText(/is no longer available and will be removed/)).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Update my basket' })).toHaveCount(0);
+
+    await expect(page.getByTestId('delivery-totals')).toHaveCount(0);
+    await expect(page.getByText('€0.00')).toHaveCount(0);
+
+    await expect(page.getByRole('button', { name: 'Continue to payment' })).toBeDisabled();
+  });
+
   test('the menu asks nothing about collection or delivery', async ({ page }) => {
     await mockBackend(page, { modes: DELIVERY_MODES, delivery: ZONES });
     await seedCart(page);
@@ -1137,7 +1193,7 @@ test.describe('Delivery order', () => {
     const pay = page.getByRole('button', { name: 'Continue to payment' });
     await expect(page.getByTestId('delivery-unavailable')).toHaveCount(1);
     await expect(pay).toBeDisabled();
-    await page.getByTestId('delivery-unavailable').getByRole('button', { name: 'Switch to pickup' }).click();
+    await page.getByTestId('delivery-unavailable').getByRole('button', { name: 'Switch to Collection' }).click();
     await expect(page.getByRole('button', { name: 'Collection' })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByTestId('delivery-unavailable')).toHaveCount(0);
     await expect(pay).toBeEnabled();
@@ -1213,7 +1269,7 @@ test.describe('Delivery order', () => {
       ),
     ).toBeVisible();
     await expect(page.getByRole('button', { name: 'Continue to payment' })).toBeDisabled();
-    await page.getByRole('button', { name: 'Switch to pickup' }).click();
+    await page.getByRole('button', { name: 'Switch to Collection' }).click();
     await expect(page.getByRole('button', { name: 'Collection' })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByText(/no longer delivers/)).toHaveCount(0);
   });

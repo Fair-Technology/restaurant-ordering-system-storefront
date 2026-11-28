@@ -175,7 +175,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, onAddToCart, disable
           {product.notForDelivery && (
             <p className="order-3 sm:order-none sm:col-span-2">
               <span className="inline-block rounded-full bg-[#f6f1eb] px-2 py-0.5 text-xs font-semibold text-[#4a413b]" data-testid="not-for-delivery">
-                {orderCopy(product.language ?? '').notForDelivery}
+                {copy.notForDelivery}
               </span>
             </p>
           )}
