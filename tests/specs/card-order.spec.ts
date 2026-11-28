@@ -819,6 +819,25 @@ test.describe('Table order', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   });
 
+  test('a short table name stays a compact badge on a desktop screen', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await mockBackend(page, { modes: ['collection', 'dine_in'] });
+    await seedCart(page);
+    await page.goto('/shops/test-shop?t=7');
+    await expect(page.getByRole('img', { name: 'Ordering for table 7' })).toBeVisible();
+    await page.goto('/shops/test-shop/checkout');
+    const badge = page.getByRole('img', { name: 'Ordering for table 7' });
+    await expect(badge).toBeVisible();
+    const box = await badge.boundingBox();
+    expect(box).not.toBeNull();
+    // A one-character badge is ~72-100px wide; the regression was a full-width bar (~828px).
+    // 200px leaves room for padding/font tweaks yet still catches any stretching.
+    expect(box!.width).toBeLessThan(200);
+    // Left-aligned in its column: the content column is centred in a 1280px page and the badge
+    // must sit at its start, so its right edge stays well left of the page's right half.
+    expect(box!.x + box!.width).toBeLessThan(640);
+  });
+
   test('a badly formed table link shows the normal menu', async ({ page }) => {
     await mockBackend(page, { modes: ['collection', 'dine_in'] });
     await page.goto('/shops/test-shop?t=Bar%201%20Links%20hinten');

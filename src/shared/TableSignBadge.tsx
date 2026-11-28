@@ -13,7 +13,7 @@ export default function TableSignBadge({ label, kicker, accessibleLabel, classNa
       role="img"
       aria-label={accessibleLabel}
       style={{ backgroundColor: 'var(--brand-accent)', color: 'var(--brand-on-accent)' }}
-      className={`inline-flex min-h-[72px] min-w-[72px] max-w-full flex-col items-center justify-center rounded-2xl px-3 py-2 text-center leading-none shadow-sm ${className}`}
+      className={`inline-flex self-start min-h-[72px] min-w-[72px] max-w-full flex-col items-center justify-center rounded-2xl px-3 py-2 text-center leading-none shadow-sm ${className}`}
     >
       <span aria-hidden="true" className="text-[11px] font-bold uppercase tracking-widest">
         {kicker}
