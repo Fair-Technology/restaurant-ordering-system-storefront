@@ -32,6 +32,8 @@ export interface OrderCopy {
   statusCancelled: string;
   statusRefunded: string;
   statusRefundedHint: (shop: string) => string;
+  statusCancelledByRestaurant: string;
+  cancelledByRestaurantRefundHint: (amount: string) => string;
   statusRefundFailed: string;
   notCharged: string;
   paymentHeldNotice: string;
@@ -371,6 +373,8 @@ const en: OrderCopy = {
   statusCancelled: 'Cancelled',
   statusRefunded: 'Order refunded',
   statusRefundedHint: (s) => `${s} has refunded the full amount. This order is closed.`,
+  statusCancelledByRestaurant: 'Your order was cancelled by the restaurant',
+  cancelledByRestaurantRefundHint: (a) => `The full amount of ${a} is being refunded to you.`,
   statusRefundFailed: 'Refund did not go through',
   notCharged: 'You have not been charged. The reservation on your card has been released.',
   paymentHeldNotice:
@@ -728,6 +732,8 @@ const de: OrderCopy = {
   statusCancelled: 'Storniert',
   statusRefunded: 'Bestellung erstattet',
   statusRefundedHint: (s) => `${s} hat den vollen Betrag erstattet. Die Bestellung ist damit beendet.`,
+  statusCancelledByRestaurant: 'Ihre Bestellung wurde vom Restaurant storniert',
+  cancelledByRestaurantRefundHint: (a) => `Der volle Betrag von ${a} wird Ihnen erstattet.`,
   statusRefundFailed: 'Erstattung fehlgeschlagen',
   notCharged: 'Es wurde nichts abgebucht. Die Reservierung auf Ihrer Karte wurde aufgehoben.',
   paymentHeldNotice:

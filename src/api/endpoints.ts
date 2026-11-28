@@ -256,6 +256,7 @@ export type CustomerOrderDto = {
   canCancel: boolean;
   paymentHeld: boolean;
   rejectionReason: RejectReason | null;
+  cancellationReason: RejectReason | null; // null unless staff cancelled an in-progress order with a refund
 };
 export type ErrorResponse = {
   ok: boolean;
