@@ -193,6 +193,8 @@ const CheckoutPage: React.FC = () => {
           return acc;
         }, [])
       : [];
+  // While such a conflict is unresolved the quote's totals (which zero that line) would mislead, so they are hidden
+  const deliveryBlocksTotals = deliveryUnavailableIndexes.length > 0;
   // An "other time" the diner chose on the shop page opens checkout with that time already selected
   const seededSlot = useRef<string | null | undefined>(undefined);
   if (seededSlot.current === undefined) {
@@ -690,7 +692,7 @@ const CheckoutPage: React.FC = () => {
                     )}
                     {quote && !allOk && (
                       <QuoteNotice
-                        lines={quote.lines}
+                        lines={quote.lines.filter((l) => !deliveryUnavailableIndexes.includes(l.index))}
                         cartItems={cartItems}
                         copy={copy}
                         formatCents={money.cents}
@@ -938,7 +940,7 @@ const CheckoutPage: React.FC = () => {
                     </div>
                   )}
 
-                  {quote && (
+                  {quote && !deliveryBlocksTotals && (
                     <dl
                       className="flex flex-col gap-2 text-[15px] text-[#3a322d]"
                       data-testid={mode === 'delivery' ? 'delivery-totals' : 'order-totals'}
@@ -1098,7 +1100,7 @@ const CheckoutPage: React.FC = () => {
                       <span className="truncate">
                         {isInitiating || loadingPrices ? copy.loading : copy.continueToPayment}
                       </span>
-                      {totalCents !== null && <span className="shrink-0">{money.cents(totalCents)}</span>}
+                      {totalCents !== null && !deliveryBlocksTotals && <span className="shrink-0">{money.cents(totalCents)}</span>}
                     </button>
                   </div>
 
