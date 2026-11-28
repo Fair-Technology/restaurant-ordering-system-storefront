@@ -143,3 +143,86 @@ export function activeClosure(closures: ShopClosure[] | undefined, now: Date = n
   }
   return null;
 }
+
+/** Wall-clock date+time in `timeZone` -> the UTC instant it represents (handles DST). */
+function zonedTimeToUtc(y: number, m: number, day: number, hh: number, mm: number, timeZone?: string): Date {
+  const target = Date.UTC(y, m - 1, day, hh, mm);
+  let guess = new Date(target);
+  if (!timeZone) return guess;
+  for (let i = 0; i < 2; i++) {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
+    }).formatToParts(guess);
+    const get = (t: string) => Number(parts.find((p) => p.type === t)?.value ?? 0);
+    const asIfUtc = Date.UTC(get('year'), get('month') - 1, get('day'), get('hour'), get('minute'));
+    guess = new Date(target - (asIfUtc - guess.getTime()));
+  }
+  return guess;
+}
+
+const calendarParts = (d: Date, timeZone?: string) => {
+  const [y, m, day] = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' })
+    .format(d)
+    .split('-')
+    .map(Number);
+  return { y, m, day };
+};
+
+/**
+ * The first opening after `closureEnd`, skipping forward through any further closure that is
+ * already active right when the previous one ends (back-to-back closures). Returns the absolute
+ * instant, or null when no opening is known within the data given (no opening hours set, or a
+ * closure with a bad/non-advancing `end`).
+ */
+export function nextOpeningAfterClosure(
+  hours: WeeklyHours,
+  closures: ShopClosure[] | undefined,
+  closureEnd: Date,
+  timeZone?: string,
+): Date | null {
+  let from = closureEnd;
+  const guardLimit = Math.max(10, (closures?.length ?? 0) + 5);
+  for (let i = 0; i < guardLimit; i++) {
+    const next = nextOpening(hours, from, timeZone);
+    if (!next) return null;
+    const { y, m, day } = calendarParts(from, timeZone);
+    const anchor = new Date(Date.UTC(y, m - 1, day) + next.inDays * 86_400_000);
+    const [hh, mm] = next.time.split(':').map(Number);
+    const instant = zonedTimeToUtc(anchor.getUTCFullYear(), anchor.getUTCMonth() + 1, anchor.getUTCDate(), hh, mm, timeZone);
+    const covering = activeClosure(closures, instant);
+    if (!covering) return instant;
+    const end = new Date(covering.end);
+    if (!Number.isFinite(end.getTime()) || end.getTime() <= from.getTime()) return null;
+    from = end;
+  }
+  return null;
+}
+
+/**
+ * Display text for "when it opens again" after the closure active now ends. "today"/"tomorrow"
+ * reuse the caller's existing wording (unambiguous); further away includes the calendar date,
+ * since a closure can run for weeks and a weekday name alone would be ambiguous. Null when no
+ * next opening is known (add nothing in that case).
+ */
+export function closureReopenText(
+  closure: ShopClosure,
+  hours: WeeklyHours,
+  closures: ShopClosure[] | undefined,
+  now: Date,
+  timeZone: string | undefined,
+  words: { today: (time: string) => string; tomorrow: (time: string) => string; onDate: (date: string, time: string) => string },
+  locale: string,
+): string | null {
+  const closureEnd = new Date(closure.end);
+  if (!Number.isFinite(closureEnd.getTime())) return null;
+  const opensAt = nextOpeningAfterClosure(hours, closures, closureEnd, timeZone);
+  if (!opensAt) return null;
+  const dayKey = (d: Date) =>
+    new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+  const daysFromNow = Math.round((Date.parse(dayKey(opensAt)) - Date.parse(dayKey(now))) / 86_400_000);
+  const time = new Intl.DateTimeFormat(locale, { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(opensAt);
+  if (daysFromNow <= 0) return words.today(time);
+  if (daysFromNow === 1) return words.tomorrow(time);
+  const date = new Intl.DateTimeFormat(locale, { timeZone, day: 'numeric', month: 'short' }).format(opensAt);
+  return words.onDate(date, time);
+}

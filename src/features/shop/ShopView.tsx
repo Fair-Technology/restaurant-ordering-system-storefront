@@ -32,7 +32,7 @@ import { slotShortLabel } from '../../utils/slots';
 import ShopIntro from './ShopIntro';
 import MobileCartBar from './MobileCartBar';
 import LogoLoader from '../../shared/LogoLoader';
-import { nextOpening, openState, activeClosure, type WeeklyHours, type ShopClosure } from '../../utils/openingHours';
+import { nextOpening, openState, activeClosure, closureReopenText, type WeeklyHours, type ShopClosure } from '../../utils/openingHours';
 import ShopNoticeModal from './ShopNoticeModal';
 import { orderCopy } from '../../utils/orderCopy';
 import { pauseResumeTime } from '../../utils/pauseResume';
@@ -554,7 +554,25 @@ const ShopView = () => {
                 ]
                 : [
                   ...(() => {
-                    if (closureNow) return [closureNow.reason?.trim() || copy.noticeClosedToday];
+                    if (closureNow) {
+                      const lines = [closureNow.reason?.trim() || copy.noticeClosedToday];
+                      const reopen = openingHours
+                        ? closureReopenText(
+                            closureNow,
+                            openingHours,
+                            closures,
+                            new Date(),
+                            shopTimeZone,
+                            {
+                              today: (t) => copy.noticeOpensAt(0, '', t),
+                              tomorrow: (t) => copy.noticeOpensAt(1, '', t),
+                              onDate: (d, t) => copy.noticeOpensOnDate(d, t),
+                            },
+                            pageLanguage === 'de' ? 'de-DE' : 'en-GB',
+                          )
+                        : null;
+                      return reopen ? [...lines, reopen] : lines;
+                    }
                     const next = openingHours ? nextOpening(openingHours, new Date(), shopTimeZone) : null;
                     return next ? [copy.noticeOpensAt(next.inDays, copy.weekdayLong[next.day], next.time)] : [];
                   })(),

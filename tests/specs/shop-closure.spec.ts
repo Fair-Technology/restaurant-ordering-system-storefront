@@ -118,3 +118,80 @@ test.describe('header pill with an active closure (German)', () => {
     await expect(intro).not.toContainText('Gerade geschlossen');
   });
 });
+
+// ---- "when do we open again" line, fixed clock (Europe/Berlin) ----
+const EVENING = [{ open: '17:00', close: '22:00' }];
+const EVENING_HOURS = { mon: EVENING, tue: EVENING, wed: EVENING, thu: EVENING, fri: EVENING, sat: EVENING, sun: EVENING };
+
+async function stubFixed(page: Page, closures: unknown[], openingHours: unknown = EVENING_HOURS) {
+  const shop = { ...shopWith(closures), openingHours };
+  if (openingHours === null) delete (shop as { openingHours?: unknown }).openingHours;
+  await page.route('**/api/shops/slug/test-shop', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(shop) }));
+  await page.route('**/api/shops/shop-t/catalog**', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(CATALOG) }));
+}
+
+test.describe('closed popup says when we open again', () => {
+  test('reopens later today', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-10-12T10:00:00+02:00'));
+    await stubFixed(page, [{ id: 'c1', start: '2026-10-12T09:00:00+02:00', end: '2026-10-12T12:00:00+02:00', reason: 'Staff outing' }]);
+    await page.goto('/shops/test-shop');
+    const dialog = page.getByRole('alertdialog');
+    await expect(dialog).toContainText('Staff outing');
+    await expect(dialog).toContainText('We open again today at 17:00.');
+  });
+
+  test('reopens tomorrow', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-10-12T22:30:00+02:00'));
+    await stubFixed(page, [{ id: 'c1', start: '2026-10-12T20:00:00+02:00', end: '2026-10-12T23:30:00+02:00', reason: 'Private party' }]);
+    await page.goto('/shops/test-shop');
+    const dialog = page.getByRole('alertdialog');
+    await expect(dialog).toContainText('Private party');
+    await expect(dialog).toContainText('We open again tomorrow at 17:00.');
+  });
+
+  test('a closure of more than a week names the date', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-10-12T10:00:00+02:00'));
+    await stubFixed(page, [{ id: 'c1', start: '2026-10-12T09:00:00+02:00', end: '2026-10-22T08:00:00+02:00', reason: 'Renovation' }]);
+    await page.goto('/shops/test-shop');
+    const dialog = page.getByRole('alertdialog');
+    await expect(dialog).toContainText('Renovation');
+    await expect(dialog).toContainText('We open again on 22 Oct at 17:00.');
+  });
+
+  test('back-to-back closures: shows the opening after the last one', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-10-12T10:00:00+02:00'));
+    await stubFixed(page, [
+      { id: 'a', start: '2026-10-12T09:00:00+02:00', end: '2026-10-12T12:00:00+02:00', reason: 'Part one' },
+      { id: 'b', start: '2026-10-12T12:00:00+02:00', end: '2026-10-14T08:00:00+02:00', reason: 'Part two' },
+    ]);
+    await page.goto('/shops/test-shop');
+    const dialog = page.getByRole('alertdialog');
+    await expect(dialog).toContainText('Part one');
+    await expect(dialog).toContainText('We open again on 14 Oct at 17:00.');
+    await expect(dialog).not.toContainText('We open again today');
+  });
+
+  test('no opening hours: reason only, no reopening line', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-10-12T10:00:00+02:00'));
+    await stubFixed(page, [{ id: 'c1', start: '2026-10-12T09:00:00+02:00', end: '2026-10-12T12:00:00+02:00', reason: 'Holiday' }], null);
+    await page.goto('/shops/test-shop');
+    const dialog = page.getByRole('alertdialog');
+    await expect(dialog).toContainText('Holiday');
+    await expect(dialog).not.toContainText('We open again');
+  });
+});
+
+test.describe('closed popup says when we open again (German)', () => {
+  test.use({ locale: 'de-DE' });
+
+  test('reopens later today', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-10-12T10:00:00+02:00'));
+    await stubFixed(page, [{ id: 'c1', start: '2026-10-12T09:00:00+02:00', end: '2026-10-12T12:00:00+02:00', reason: 'Betriebsausflug' }]);
+    await page.goto('/shops/test-shop');
+    const dialog = page.getByRole('alertdialog');
+    await expect(dialog).toContainText('Betriebsausflug');
+    await expect(dialog).toContainText('Wir öffnen heute wieder um 17:00 Uhr.');
+  });
+});
