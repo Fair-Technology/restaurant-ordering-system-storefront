@@ -225,8 +225,13 @@ const CustomerOrderPage: React.FC = () => {
       title = copy.statusCancelled;
       tone = 'stopped';
     } else if (order.state === 'REFUNDED') {
-      title = order.refundFailed ? copy.statusRefundFailed : copy.statusRefunded;
-      subtitle = order.refundFailed ? null : copy.statusRefundedHint(order.shopName);
+      if (order.cancellationReason) {
+        title = copy.statusCancelledByRestaurant;
+        subtitle = copy.rejectReason[order.cancellationReason];
+      } else {
+        title = order.refundFailed ? copy.statusRefundFailed : copy.statusRefunded;
+        subtitle = order.refundFailed ? null : copy.statusRefundedHint(order.shopName);
+      }
       tone = 'stopped';
     } else if (order.state === 'COMPLETED') {
       title = delivery ? copy.statusCompletedDelivery : dineIn ? copy.statusCompletedDineIn : copy.statusCompleted;

@@ -279,6 +279,7 @@ export interface CustomerOrderDto {
   canCancel: boolean;
   paymentHeld?: boolean; // absent on a backend from before the held-payment flag
   rejectionReason: RejectReason | null;
+  cancellationReason: RejectReason | null; // null unless staff cancelled an in-progress order with a refund
 }
 
 export interface CustomerOrderArg {
