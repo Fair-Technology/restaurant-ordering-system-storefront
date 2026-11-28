@@ -760,7 +760,9 @@ test.describe('Table order', () => {
   test('a table link opens the menu for that table', async ({ page }) => {
     await mockBackend(page, { modes: ['collection', 'dine_in'] });
     await page.goto('/shops/test-shop?t=7');
-    await expect(page.getByRole('img', { name: 'Ordering for table 7' })).toBeVisible();
+    await expect(page.getByText('Carbonara').first()).toBeVisible();
+    await expect(page.getByRole('img', { name: 'Ordering for table 7' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Not at this table? Order for collection instead' })).toHaveCount(0);
     await expect(page).toHaveURL(/\/shops\/test-shop$/);
     await expect(page.getByText('How would you like your order?')).toHaveCount(0);
   });
@@ -779,7 +781,8 @@ test.describe('Table order', () => {
       await route.fulfill(fulfil(CARD_RESULT));
     });
     await page.goto('/shops/test-shop?t=Terrasse%203');
-    await expect(page.getByRole('img', { name: 'Ordering for table Terrasse 3' })).toBeVisible();
+    await expect(page.getByText('Carbonara').first()).toBeVisible();
+    await expect(page.getByRole('img', { name: 'Ordering for table Terrasse 3' })).toHaveCount(0);
     await page.goto('/shops/test-shop/checkout');
     await expect(page.getByRole('img', { name: 'Ordering for table Terrasse 3' })).toBeVisible();
     await fillDetails(page);
@@ -797,7 +800,8 @@ test.describe('Table order', () => {
     await mockBackend(page, { modes: ['collection', 'dine_in'] });
     await seedCart(page);
     await page.goto('/shops/test-shop?t=7');
-    await expect(page.getByRole('img', { name: 'Ordering for table 7' })).toBeVisible();
+    await expect(page.getByText('Carbonara').first()).toBeVisible();
+    await expect(page.getByRole('img', { name: 'Ordering for table 7' })).toHaveCount(0);
     await page.goto('/shops/test-shop/checkout');
     await expect(page.getByRole('img', { name: 'Ordering for table 7' })).toBeVisible();
     await expect(page.getByTestId('fulfilment-choice')).toHaveCount(0);
@@ -808,7 +812,8 @@ test.describe('Table order', () => {
     await mockBackend(page, { modes: ['collection', 'dine_in'] });
     await seedCart(page);
     await page.goto('/shops/test-shop?t=Terrace%2010'); // 10 characters
-    await expect(page.getByRole('img', { name: 'Ordering for table Terrace 10' })).toBeVisible();
+    await expect(page.getByText('Carbonara').first()).toBeVisible();
+    await expect(page.getByRole('img', { name: 'Ordering for table Terrace 10' })).toHaveCount(0);
     await page.goto('/shops/test-shop/checkout');
     const badge = page.getByRole('img', { name: 'Ordering for table Terrace 10' });
     await expect(badge).toBeVisible();
@@ -824,7 +829,8 @@ test.describe('Table order', () => {
     await mockBackend(page, { modes: ['collection', 'dine_in'] });
     await seedCart(page);
     await page.goto('/shops/test-shop?t=7');
-    await expect(page.getByRole('img', { name: 'Ordering for table 7' })).toBeVisible();
+    await expect(page.getByText('Carbonara').first()).toBeVisible();
+    await expect(page.getByRole('img', { name: 'Ordering for table 7' })).toHaveCount(0);
     await page.goto('/shops/test-shop/checkout');
     const badge = page.getByRole('img', { name: 'Ordering for table 7' });
     await expect(badge).toBeVisible();
@@ -863,11 +869,17 @@ test.describe('Table order', () => {
   });
 
   test('not at the table switches back to collection', async ({ page }) => {
-    await mockBackend(page, { modes: ['collection', 'dine_in'] });
+    await mockBackend(page, { modes: [...DELIVERY_MODES, 'dine_in'] });
+    await seedCart(page);
     await page.goto('/shops/test-shop?t=7');
+    await expect(page.getByText('Carbonara').first()).toBeVisible();
+    await page.goto('/shops/test-shop/checkout');
+    await expect(page.getByRole('img', { name: 'Ordering for table 7' })).toBeVisible();
+    await expect(page.getByTestId('fulfilment-choice')).toHaveCount(0);
     await page.getByRole('button', { name: 'Not at this table? Order for collection instead' }).click();
     await expect(page.getByRole('img', { name: 'Ordering for table 7' })).toHaveCount(0);
-    await expect(page.getByText('Carbonara').first()).toBeVisible();
+    await expect(page.getByTestId('fulfilment-choice')).toBeVisible();
+    await expect(page.getByRole('radio', { name: /^Collection/ })).toBeChecked();
   });
 
   test('dine-in switched off mid-checkout forgets the table', async ({ page }) => {
@@ -913,9 +925,10 @@ test.describe('Table order in German', () => {
     await mockBackend(page, { language: 'de', modes: ['collection', 'dine_in'] });
     await seedCart(page);
     await page.goto('/shops/test-shop?t=7');
-    await expect(page.getByRole('img', { name: 'Bestellung für Tisch 7' })).toBeVisible();
+    await expect(page.getByRole('img', { name: 'Bestellung für Tisch 7' })).toHaveCount(0);
     await page.goto('/shops/test-shop/checkout');
     await expect(page.getByRole('img', { name: 'Bestellung für Tisch 7' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Nicht an diesem Tisch? Stattdessen abholen' })).toBeVisible();
   });
 });
 

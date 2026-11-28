@@ -649,12 +649,17 @@ const CheckoutPage: React.FC = () => {
                 {step === 'info' ? copy.checkoutTitle : copy.paymentTitle}
               </h1>
               {step === 'info' && table && (
-                <TableSignBadge
-                  size="sm"
-                  label={table}
-                  kicker={copy.tableBadgeKicker}
-                  accessibleLabel={copy.orderingForTable(table)}
-                />
+                <>
+                  <TableSignBadge
+                    size="sm"
+                    label={table}
+                    kicker={copy.tableBadgeKicker}
+                    accessibleLabel={copy.orderingForTable(table)}
+                  />
+                  <button type="button" onClick={unbind} className="text-sm text-gray-600 underline">
+                    {copy.leaveTable}
+                  </button>
+                </>
               )}
             </div>
           </div>

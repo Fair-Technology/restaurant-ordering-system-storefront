@@ -8,7 +8,6 @@ import CategoryFilterBar from '../menu/CategoryFilterBar';
 import LanguageSwitcher from '../menu/LanguageSwitcher';
 import MenuList from '../menu/MenuList';
 import Footer from '../../shared/Footer';
-import TableSignBadge from '../../shared/TableSignBadge';
 import {
   useGetShopBySlugQuery,
   useGetShopByIdQuery,
@@ -621,18 +620,6 @@ const ShopView = () => {
           </div>
         </div>
       )}
-      {isOffline ? null : table ? (
-        <div className="max-w-7xl mx-auto px-6 pt-3 flex flex-wrap items-center gap-3">
-          <TableSignBadge
-            label={table}
-            kicker={copy.tableBadgeKicker}
-            accessibleLabel={copy.orderingForTable(table)}
-          />
-          <button type="button" onClick={unbind} className="text-sm text-gray-600 underline">
-            {copy.leaveTable}
-          </button>
-        </div>
-      ) : null}
       {isOffline ? null : isCatalogLoading ? (
         // The shop arrives before its dishes: show that the menu is still on its way
         <div
