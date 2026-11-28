@@ -16,6 +16,12 @@ const baseProduct = {
   spice: null,
 };
 
+// font-display: swap means the webfont can still be mid-swap under CPU load,
+// reflowing text between two measurements. Settle fonts before measuring layout.
+async function waitForFonts(page: Page) {
+  await page.evaluate(() => document.fonts.ready);
+}
+
 function catalog(language: string, languages: string[], name: string) {
   return {
     language,
@@ -187,6 +193,7 @@ test.describe('Page language', () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await mockShop(page, ['de'], GERMAN_ONLY);
     await page.goto('/shops/test-shop');
+    await waitForFonts(page);
 
     const german = await page.getByRole('button', { name: 'Warenkorb', exact: true }).boundingBox();
     await page.getByRole('button', { name: 'EN', exact: true }).click();
