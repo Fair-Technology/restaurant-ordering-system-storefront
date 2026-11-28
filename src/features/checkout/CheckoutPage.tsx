@@ -45,11 +45,11 @@ import { discountProblemText, normaliseCodeInput } from '../../utils/discount';
 import { effectiveWhen, slotDays, type WhenChoice } from '../../utils/slots';
 import { useTableSession } from '../../hooks/useTableSession';
 import { readTableSession } from '../../utils/tableSession';
-import FulfilmentModeBar from '../shop/FulfilmentModeBar';
+import FulfilmentChoiceCard from '../shop/FulfilmentChoiceCard';
 import DeliveryPostcodeBox from '../shop/DeliveryPostcodeBox';
 import type { FulfilmentMode } from '../../store/slices/shopSlice';
 import { useDeliverySession } from '../../hooks/useDeliverySession';
-import { chosenMode } from '../../utils/delivery';
+import { chosenMode, zoneFor } from '../../utils/delivery';
 import { clearCheckoutDetails } from '../../utils/checkoutDetails';
 import { stripeForAccount } from '../../utils/stripe';
 import { paymentBreakdown, type SentCharges } from './paymentBreakdown';
@@ -722,8 +722,8 @@ const CheckoutPage: React.FC = () => {
                 />
 
                 {!table && visibleModes.length > 1 && (
-                  <section className={`${card} flex flex-col gap-3 [&>div]:max-w-none [&>div]:px-0 [&>div]:pt-0`} data-testid="fulfilment-choice">
-                    <FulfilmentModeBar
+                  <section className={`${card} flex flex-col gap-3`} data-testid="fulfilment-choice">
+                    <FulfilmentChoiceCard
                       modes={visibleModes}
                       selected={barSelected}
                       onSelect={(m) => {
@@ -731,13 +731,16 @@ const CheckoutPage: React.FC = () => {
                         else switchToPickup();
                       }}
                       copy={copy}
-                      minutesByMode={fulfilment?.prepMinutes}
+                      prepMinutes={fulfilment?.prepMinutes}
+                      deliveryFeeText={(() => {
+                        const z = deliveryPostcode && fulfilment?.delivery ? zoneFor(fulfilment.delivery.zones, deliveryPostcode) : null;
+                        return z ? (z.feeCents === 0 ? null : money.cents(z.feeCents)) : undefined;
+                      })()}
                     />
                     {barSelected === 'delivery' && fulfilment?.delivery && (
                       <DeliveryPostcodeBox
                         zones={fulfilment.delivery.zones}
                         postcode={deliveryPostcode}
-                        deliveryMinutes={fulfilment.prepMinutes.delivery}
                         countryCode={(shopData as { countryCode?: string } | undefined)?.countryCode ?? null}
                         onChoose={(p) => {
                           chooseDelivery(p);
@@ -745,7 +748,6 @@ const CheckoutPage: React.FC = () => {
                         }}
                         onCollect={switchToPickup}
                         copy={copy}
-                        formatCents={(c) => money.cents(c)}
                       />
                     )}
                   </section>

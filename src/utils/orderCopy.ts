@@ -4,7 +4,11 @@ export interface OrderCopy {
   modeCollectionShort: string;
   modeDelivery: string;
   modeDineIn: string;
-  chooseMode: string;
+  fulfilmentChoiceTitle: string;
+  readyInMinutesFree: (minutes: number) => string;
+  deliveryEtaFeeKnown: (minutes: number, feeText: string | null) => string;
+  deliveryEtaFeeUnknown: (minutes: number) => string;
+  deliveringTo: (postcode: string) => string;
   basketChangedTitle: string;
   lineUnavailable: (name: string) => string;
   lineInvalidOptions: (name: string) => string;
@@ -252,7 +256,6 @@ export interface OrderCopy {
   deliveryPostcodeInvalid: (digits: number) => string;
   collectInstead: string;
   deliveryChange: string;
-  deliverySummary: (postcode: string, feeText: string | null, minText: string | null, minutes: number) => string;
   deliveryAddressTitle: string;
   deliveryStreet: string;
   deliveryCity: string;
@@ -334,7 +337,11 @@ const en: OrderCopy = {
   modeCollectionShort: 'Collection',
   modeDelivery: 'Delivery',
   modeDineIn: 'Dine in',
-  chooseMode: 'Collection or delivery?',
+  fulfilmentChoiceTitle: 'How would you like it?',
+  readyInMinutesFree: (m) => `Ready in about ${m} min · free`,
+  deliveryEtaFeeKnown: (m, feeText) => (feeText === null ? `About ${m} min · free` : `About ${m} min · ${feeText}`),
+  deliveryEtaFeeUnknown: (m) => `About ${m} min · fee depends on postcode`,
+  deliveringTo: (pc) => `Delivering to ${pc}`,
   basketChangedTitle: 'Your basket has changed',
   lineUnavailable: (n) => `${n} is no longer available and will be removed.`,
   lineInvalidOptions: (n) => `${n} needs a different choice of extras — please add it again.`,
@@ -594,12 +601,6 @@ const en: OrderCopy = {
   deliveryPostcodeInvalid: (d) => `Please enter a ${d}-digit postcode.`,
   collectInstead: 'Collect instead',
   deliveryChange: 'Change postcode',
-  deliverySummary: (pc, feeText, minText, m) => {
-    const parts = [`Delivery to ${pc}`, feeText === null ? 'Free delivery' : `fee ${feeText}`];
-    if (minText !== null) parts.push(`minimum order ${minText}`);
-    parts.push(`about ${m} min`);
-    return parts.join(' · ');
-  },
   deliveryAddressTitle: 'Delivery address',
   deliveryStreet: 'Delivery street and number',
   deliveryCity: 'Delivery town or city',
@@ -692,7 +693,11 @@ const de: OrderCopy = {
   modeCollectionShort: 'Abholung',
   modeDelivery: 'Lieferung',
   modeDineIn: 'Vor Ort',
-  chooseMode: 'Abholen oder liefern lassen?',
+  fulfilmentChoiceTitle: 'Wie möchten Sie bestellen?',
+  readyInMinutesFree: (m) => `Fertig in etwa ${m} Min. · kostenlos`,
+  deliveryEtaFeeKnown: (m, feeText) => (feeText === null ? `Etwa ${m} Min. · kostenlos` : `Etwa ${m} Min. · ${feeText}`),
+  deliveryEtaFeeUnknown: (m) => `Etwa ${m} Min. · Gebühr je nach Postleitzahl`,
+  deliveringTo: (pc) => `Lieferung an ${pc}`,
   basketChangedTitle: 'Ihr Warenkorb hat sich geändert',
   lineUnavailable: (n) => `${n} ist nicht mehr verfügbar und wird entfernt.`,
   lineInvalidOptions: (n) => `Für ${n} ist eine andere Auswahl nötig – bitte erneut hinzufügen.`,
@@ -957,12 +962,6 @@ const de: OrderCopy = {
   deliveryPostcodeInvalid: (d) => `Bitte geben Sie eine ${d}-stellige Postleitzahl ein.`,
   collectInstead: 'Stattdessen abholen',
   deliveryChange: 'Postleitzahl ändern',
-  deliverySummary: (pc, feeText, minText, m) => {
-    const parts = [`Lieferung nach ${pc}`, feeText === null ? 'Kostenlose Lieferung' : `Liefergebühr ${feeText}`];
-    if (minText !== null) parts.push(`Mindestbestellwert ${minText}`);
-    parts.push(`ca. ${m} Min.`);
-    return parts.join(' · ');
-  },
   deliveryAddressTitle: 'Lieferadresse',
   deliveryStreet: 'Lieferadresse: Straße und Hausnummer',
   deliveryCity: 'Lieferadresse: Ort',
