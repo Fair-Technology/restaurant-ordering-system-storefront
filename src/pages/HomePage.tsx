@@ -108,7 +108,7 @@ const HomePage = () => {
                   {/* Cover (sm+) */}
                   <div className="relative hidden aspect-[3/1] overflow-hidden bg-[#f6f1eb] sm:block">
                     {branding.showHero && (
-                      <img src={branding.heroImageUrl} srcSet={shopCoverSrcSet(branding.heroImageUrl)} sizes="(min-width: 1024px) 420px, (min-width: 640px) 380px, 100vw" alt="" className="absolute inset-0 h-full w-full object-cover" loading="lazy" />
+                      <img src={branding.heroCardImageUrl} srcSet={shop.branding?.heroImageUrl ? shopCoverSrcSet(branding.heroCardImageUrl) : undefined} sizes="(min-width: 1024px) 420px, (min-width: 640px) 380px, 100vw" alt="" className="absolute inset-0 h-full w-full object-cover" loading="lazy" />
                     )}
                   </div>
                   <div className="flex min-w-0 flex-1 items-center gap-3.5 sm:flex-col sm:items-stretch sm:gap-2.5 sm:px-[18px] sm:pb-[18px]">

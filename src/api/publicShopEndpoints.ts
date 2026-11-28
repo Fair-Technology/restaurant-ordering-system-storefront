@@ -13,6 +13,9 @@ export interface PublicShopSummary {
     heroImageUrl: string | null;
     accentColor: string | null;
     showHero: boolean;
+    // Platform default banner; null when the shop has its own cover, the banner is off, or none is set
+    defaultHeroImageUrl?: string | null;
+    defaultHeroCardImageUrl?: string | null;
   } | null;
   openingHours: WeeklyHours;
   timezone: string;

@@ -256,7 +256,7 @@ export type CustomerOrderDto = {
   canCancel: boolean;
   paymentHeld: boolean;
   rejectionReason: RejectReason | null;
-  cancellationReason: RejectReason | null; // null unless staff cancelled an in-progress order with a refund
+  cancellationReason: StaffRejectReason | null;
 };
 export type ErrorResponse = {
   ok: boolean;
@@ -446,12 +446,6 @@ export type ShopPermission =
   | 'view_audit'
   | 'refund_orders'
   | 'view_reports';
-export type ShopBranding = {
-  logoUrl: string | null;
-  heroImageUrl: string | null;
-  accentColor: string | null;
-  showHero?: boolean;
-};
 export type WeeklyHours = {
   mon: {
     open: string;
@@ -574,7 +568,14 @@ export type GetShopResultDto = {
   callerPermissions: ShopPermission[];
   countryCode: string;
   menuLanguages: MenuLanguage[];
-  branding: ShopBranding | null;
+  branding: {
+    defaultHeroImageUrl: string | null;
+    defaultHeroCardImageUrl: string | null;
+    logoUrl: string | null;
+    heroImageUrl: string | null;
+    accentColor: string | null;
+    showHero?: boolean;
+  } | null;
   pendingNameChange: {
     requestedName: string;
     requestedSlug: string;
@@ -688,6 +689,8 @@ export type GetCatalogResultDto = {
   otherTimeDishes: CatalogOtherTimeDishDto[];
 };
 export type PublicShopBrandingDto = {
+  defaultHeroImageUrl: string | null;
+  defaultHeroCardImageUrl: string | null;
   logoUrl: string | null;
   heroImageUrl: string | null;
   accentColor: string | null;
@@ -732,14 +735,14 @@ export type PublicShopSummaryDto = {
       close: string;
     }[];
   };
-  timezone: string;
-  ordersPaused: boolean;
   closures: {
     id: string;
     start: string;
     end: string;
     reason?: string;
   }[];
+  timezone: string;
+  ordersPaused: boolean;
 };
 export type GetPublicShopsResultDto = {
   shops: PublicShopSummaryDto[];
@@ -803,7 +806,14 @@ export type GetShopBySlugResultDto = {
     end: string;
     reason?: string;
   }[];
-  branding: ShopBranding | null;
+  branding: {
+    defaultHeroImageUrl: string | null;
+    defaultHeroCardImageUrl: string | null;
+    logoUrl: string | null;
+    heroImageUrl: string | null;
+    accentColor: string | null;
+    showHero?: boolean;
+  } | null;
   countryCode: string;
   fulfilment: {
     modes: FulfilmentMode[];
