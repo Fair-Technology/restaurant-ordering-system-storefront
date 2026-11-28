@@ -16,10 +16,16 @@ const baseProduct = {
   spice: null,
 };
 
-// font-display: swap means the webfont can still be mid-swap under CPU load,
-// reflowing text between two measurements. Settle fonts before measuring layout.
-async function waitForFonts(page: Page) {
-  await page.evaluate(() => document.fonts.ready);
+// font-display: swap means the webfont can swap in (fallback -> Roboto metrics) and reflow text
+// between two measurements. `document.fonts.ready` alone does NOT prevent that: a face is only
+// requested lazily, once text using it is laid out, so right after goto() the faces are still
+// "unloaded" and `ready` resolves at once with nothing pending; Roboto then arrives later.
+// So explicitly request the face (and the glyphs) first, then wait for it, before measuring.
+async function waitForFonts(page: Page, text = 'Warenkorb Cart') {
+  await page.evaluate(async (sample) => {
+    await document.fonts.load('700 14px Roboto', sample);
+    await document.fonts.ready;
+  }, text);
 }
 
 function catalog(language: string, languages: string[], name: string) {
