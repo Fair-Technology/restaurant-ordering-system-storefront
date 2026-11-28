@@ -8,6 +8,7 @@ import CategoryFilterBar from '../menu/CategoryFilterBar';
 import LanguageSwitcher from '../menu/LanguageSwitcher';
 import MenuList from '../menu/MenuList';
 import Footer from '../../shared/Footer';
+import TableSignBadge from '../../shared/TableSignBadge';
 import {
   useGetShopBySlugQuery,
   useGetShopByIdQuery,
@@ -604,9 +605,11 @@ const ShopView = () => {
       )}
       {isOffline ? null : table ? (
         <div className="max-w-7xl mx-auto px-6 pt-3 flex flex-wrap items-center gap-3">
-          <span className="inline-block rounded-full bg-white border border-gray-200 px-3 py-1 text-sm font-semibold text-gray-900">
-            {copy.tableBanner(table)}
-          </span>
+          <TableSignBadge
+            label={table}
+            kicker={copy.tableBadgeKicker}
+            accessibleLabel={copy.orderingForTable(table)}
+          />
           <button type="button" onClick={unbind} className="text-sm text-gray-600 underline">
             {copy.leaveTable}
           </button>

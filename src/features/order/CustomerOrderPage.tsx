@@ -5,6 +5,7 @@ import { Link, useLocation, useParams } from 'react-router-dom';
 import { Bike, Check, Clock, Download, Mail, MapPin, Phone, ShieldCheck, ShoppingBag, UtensilsCrossed, X } from 'lucide-react';
 import NavBar from '../../shared/NavBar';
 import Footer from '../../shared/Footer';
+import TableSignBadge from '../../shared/TableSignBadge';
 import ConfirmModal from '../../shared/ConfirmModal';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { setActiveShop } from '../../store/slices/shopSlice';
@@ -579,7 +580,11 @@ const CustomerOrderPage: React.FC = () => {
                         )}
                       </p>
                     ) : dineIn && order.table ? (
-                      <p className="text-[15px] font-bold text-gray-900">{copy.tableLine(order.table.label)}</p>
+                      <TableSignBadge
+                        label={order.table.label}
+                        kicker={copy.tableBadgeKicker}
+                        accessibleLabel={copy.orderingForTable(order.table.label)}
+                      />
                     ) : (
                       <div className="flex items-center gap-3">
                         <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#efe7de] bg-white">
