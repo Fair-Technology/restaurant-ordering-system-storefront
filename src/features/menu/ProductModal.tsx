@@ -171,8 +171,10 @@ const ProductModal: React.FC<ProductModalProps> = ({
   const money = useMoney();
   const storedLanguage = useAppSelector((state) => state.shop.menuLanguage);
   const cartCount = useAppSelector(selectCartCount);
-  const copy = orderCopy(pageLanguageOf(currentChoice(storedLanguage, navigator.language)));
-  const labels = menuLabels(product.language);
+  const dinerLanguage = pageLanguageOf(currentChoice(storedLanguage, navigator.language));
+  const copy = orderCopy(dinerLanguage);
+  // Platform-owned chrome follows the diner's page language, not the menu language.
+  const labels = menuLabels(dinerLanguage);
   const titleId = useId();
   const isDesktop = useIsDesktop();
   // Focus trap, scroll lock and Escape-to-close live in useModalFocus. Escape calls onClose directly,

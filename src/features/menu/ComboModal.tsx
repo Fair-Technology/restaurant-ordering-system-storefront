@@ -90,8 +90,10 @@ const ComboModal: React.FC<ComboModalProps> = ({
   const dispatch = useAppDispatch();
   const money = useMoney();
   const storedLanguage = useAppSelector((state) => state.shop.menuLanguage);
-  const copy = orderCopy(pageLanguageOf(currentChoice(storedLanguage, navigator.language)));
-  const labels = menuLabels(product.language);
+  const dinerLanguage = pageLanguageOf(currentChoice(storedLanguage, navigator.language));
+  const copy = orderCopy(dinerLanguage);
+  // Platform-owned chrome follows the diner's page language, not the menu language.
+  const labels = menuLabels(dinerLanguage);
   const titleId = useId();
   // Focus trap, scroll lock and Escape-to-close live in useModalFocus. Escape calls onClose directly,
   // so a keyboard close never arms the click guard below.
