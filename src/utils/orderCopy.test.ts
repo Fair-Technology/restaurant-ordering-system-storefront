@@ -18,3 +18,19 @@ describe('orderCopy.statusPlacedHint', () => {
     expect(c.statusPlacedHint(false)).toBe('Bis zur Bestätigung können Sie stornieren.');
   });
 });
+
+describe('orderCopy.noticeClosedText', () => {
+  it('en: offers a later time only when orders for later are on', () => {
+    const c = orderCopy('en');
+    expect(c.noticeClosedText(true)).toBe('You can still look through the menu and choose a later time at checkout.');
+    expect(c.noticeClosedText(false)).toBe('You can still look through the menu.');
+  });
+
+  it('de: offers a later time only when orders for later are on', () => {
+    const c = orderCopy('de');
+    expect(c.noticeClosedText(true)).toBe(
+      'Sie können sich die Speisekarte ansehen und an der Kasse eine spätere Zeit wählen.',
+    );
+    expect(c.noticeClosedText(false)).toBe('Sie können sich die Speisekarte trotzdem ansehen.');
+  });
+});

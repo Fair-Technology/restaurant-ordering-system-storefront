@@ -15,18 +15,19 @@ const CATALOG = {
   ],
 };
 
-function shopWith(closures: unknown[]) {
+function shopWith(closures: unknown[], orderSettings?: unknown) {
   return {
     id: 'shop-t', slug: 'test-shop', name: 'Test Shop', currency: 'EUR', branding: null,
     timezone: 'Europe/Berlin', openingHours: HOURS, closures,
+    ...(orderSettings === undefined ? {} : { orderSettings }),
   };
 }
 // start/end relative to now so the test never depends on the wall clock
 const iso = (ms: number) => new Date(Date.now() + ms).toISOString();
 
-async function stub(page: Page, closures: unknown[]) {
+async function stub(page: Page, closures: unknown[], orderSettings?: unknown) {
   await page.route('**/api/shops/slug/test-shop', (route) =>
-    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(shopWith(closures)) }));
+    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(shopWith(closures, orderSettings)) }));
   await page.route('**/api/shops/shop-t/catalog**', (route) =>
     route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(CATALOG) }));
 }
@@ -39,6 +40,24 @@ test.describe('shop closures', () => {
     await expect(dialog).toBeVisible();
     await expect(dialog.getByRole('heading', { name: 'Closed right now' })).toBeVisible();
     await expect(dialog).toContainText('Holiday');
+    // no orderSettings in the payload: treated as "no orders for later"
+    await expect(dialog).toContainText('You can still look through the menu.');
+    await expect(dialog).not.toContainText('choose a later time');
+  });
+
+  test('closure + scheduledOrders on offers a later time at checkout', async ({ page }) => {
+    await stub(page, [{ id: 'c1', start: iso(-3600_000), end: iso(3600_000) }], { scheduledOrders: true });
+    await page.goto('/shops/test-shop');
+    await expect(page.getByRole('alertdialog')).toContainText(
+      'You can still look through the menu and choose a later time at checkout.');
+  });
+
+  test('closure + scheduledOrders off does not mention a later time', async ({ page }) => {
+    await stub(page, [{ id: 'c1', start: iso(-3600_000), end: iso(3600_000) }], { scheduledOrders: false });
+    await page.goto('/shops/test-shop');
+    const dialog = page.getByRole('alertdialog');
+    await expect(dialog).toContainText('You can still look through the menu.');
+    await expect(dialog).not.toContainText('choose a later time');
   });
 
   test('closure without a reason says closed today', async ({ page }) => {
@@ -108,6 +127,13 @@ test.describe('header pill with an active closure (German)', () => {
     await page.getByRole('button', { name: 'OK' }).click();
     await expect(intro).toContainText('Gerade geschlossen');
     await expect(intro).not.toContainText(/Geöffnet/);
+  });
+
+  test('closure + scheduledOrders on offers a later time at checkout', async ({ page }) => {
+    await stub(page, [{ id: 'c1', start: iso(-3600_000), end: iso(3600_000) }], { scheduledOrders: true });
+    await page.goto('/shops/test-shop');
+    await expect(page.getByRole('alertdialog')).toContainText(
+      'Sie können sich die Speisekarte ansehen und an der Kasse eine spätere Zeit wählen.');
   });
 
   test('control: a finished closure still shows the green Geöffnet pill', async ({ page }) => {

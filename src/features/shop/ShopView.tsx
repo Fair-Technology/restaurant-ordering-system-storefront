@@ -194,6 +194,10 @@ const ShopView = () => {
   const ordersPaused = noticeFields.ordersPaused === true || orderLimitReached;
   const ordersPausedMessage = noticeFields.ordersPausedMessage?.trim();
   const closures = (resolvedShopData as { closures?: ShopClosure[] } | undefined)?.closures;
+  // Known gap: with scheduledOrders on but a closure longer than scheduleHorizonDays, no slot may be bookable; not detected here.
+  const canOrderLater =
+    (resolvedShopData as { orderSettings?: { scheduledOrders?: boolean } } | undefined)
+      ?.orderSettings?.scheduledOrders === true;
   const closureNow = activeClosure(closures, new Date());
   const closedByHours = !!openingHours && !openState(openingHours, new Date(), shopTimeZone).open;
   const noticeKind: 'offline' | 'paused' | 'closed' | null = isOffline
@@ -575,7 +579,7 @@ const ShopView = () => {
                     const next = openingHours ? nextOpening(openingHours, new Date(), shopTimeZone) : null;
                     return next ? [copy.noticeOpensAt(next.inDays, copy.weekdayLong[next.day], next.time)] : [];
                   })(),
-                  copy.noticeClosedText,
+                  copy.noticeClosedText(canOrderLater),
                 ]
           }
           phone={noticeKind !== 'closed' ? (resolvedShopData as { phone?: string | null } | undefined)?.phone : null}
