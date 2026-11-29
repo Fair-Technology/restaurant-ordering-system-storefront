@@ -156,7 +156,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, onAddToCart, disable
             <span data-testid="product-price" className="whitespace-nowrap">{money.major(displayPrice)}</span>
             {product.combo && (
               <span className="ml-2 rounded-full bg-[#f6f1eb] px-2 py-0.5 text-xs font-semibold text-[#4a413b]" data-testid="combo-badge">
-                {orderCopy(product.language ?? '').comboBadge}
+                {copy.comboBadge}
               </span>
             )}
             {product.offerLabel && (
