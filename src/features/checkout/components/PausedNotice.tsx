@@ -1,7 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { CirclePause, Phone } from 'lucide-react';
-import { telHref } from '../../../utils/openingHours';
+import { CirclePause } from 'lucide-react';
 import type { OrderCopy } from '../../../utils/orderCopy';
 
 interface PausedNoticeProps {
@@ -10,13 +9,12 @@ interface PausedNoticeProps {
   title: string;
   message: string | string[];
   backAt: string | null;
-  phone: string | null;
   backToMenuHref: string;
   copy: OrderCopy;
 }
 
 /** Calm card that replaces the checkout form while the shop is not taking orders. */
-const PausedNotice: React.FC<PausedNoticeProps> = ({ role, title, message, backAt, phone, backToMenuHref, copy }) => {
+const PausedNotice: React.FC<PausedNoticeProps> = ({ role, title, message, backAt, backToMenuHref, copy }) => {
   const headingRef = useRef<HTMLHeadingElement>(null);
   // The card is mounted when the pause appears, so mounting as an alert means a refusal just happened
   useEffect(() => {
@@ -51,15 +49,6 @@ const PausedNotice: React.FC<PausedNoticeProps> = ({ role, title, message, backA
         >
           {copy.backToMenu}
         </Link>
-        {phone && (
-          <a
-            href={telHref(phone)}
-            className="inline-flex h-12 items-center justify-center gap-2 rounded-full border-[1.5px] border-gray-900 bg-white px-6 text-[15px] font-bold text-gray-900"
-          >
-            <Phone className="h-4 w-4" aria-hidden="true" />
-            {copy.noticeCallUs} {phone}
-          </a>
-        )}
       </div>
     </section>
   );

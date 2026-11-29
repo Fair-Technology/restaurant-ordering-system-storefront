@@ -2225,13 +2225,13 @@ test.describe('Closed or paused popup', () => {
   const week = (open: string, close: string) =>
     Object.fromEntries(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].map((d) => [d, [{ open, close }]]));
 
-  test('paused: menu stays, popup with the phone number, OK closes it, back on every reload', async ({ page }) => {
+  test('paused: menu stays, popup without a phone link, OK closes it, back on every reload', async ({ page }) => {
     await mockBackend(page, { orderLimitReached: true, shop: { phone: '069 1234' } });
     await page.goto('/shops/test-shop');
     const popup = page.getByRole('alertdialog', { name: 'Online ordering is paused' });
     await expect(popup).toBeVisible();
     await expect(page.getByText('Carbonara').first()).toBeVisible();
-    await expect(popup.getByRole('link', { name: '069 1234' })).toHaveAttribute('href', 'tel:0691234');
+    await expect(popup.getByRole('link')).toHaveCount(0);
     await popup.getByRole('button', { name: 'OK' }).click();
     await expect(popup).toHaveCount(0);
     await page.reload();
@@ -2311,13 +2311,14 @@ test.describe('Closed or paused popup', () => {
     await expect(page.getByTestId('quote-error')).toHaveCount(0);
   });
 
-  test('checkout: a paused shop with a phone offers Call us; without one it does not', async ({ page }) => {
+  test('checkout: a paused shop never offers a phone/Call-us link, even with a phone number', async ({ page }) => {
     await mockBackend(page, { shop: { ordersPaused: true, phone: '+49 30 1234567' } });
     await seedCart(page);
     await page.goto('/shops/test-shop/checkout');
     const card = page.getByTestId('checkout-paused');
     await expect(card).toHaveAttribute('role', 'status');
-    await expect(card.getByRole('link', { name: /\+49 30 1234567/ })).toBeVisible();
+    await expect(card.getByRole('link', { name: /\+49 30 1234567/ })).toHaveCount(0);
+    await expect(card.getByRole('link')).toHaveCount(1); // only "Back to the menu"
     await expect(card.getByRole('link', { name: 'Back to the menu' })).toBeVisible();
   });
 
