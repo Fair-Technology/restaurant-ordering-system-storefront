@@ -184,7 +184,7 @@ test.describe('Checkout cannot be sent', () => {
 
     const box = page.getByTestId('checkout-fatal-error');
     // No opening hours on this shop: no next opening can be computed, so it only says it is closed
-    await expect(box).toContainText('We are closed today.');
+    await expect(box).toContainText('The restaurant is closed right now.');
     await expect(box.getByRole('link')).toHaveCount(0);
     await expect(page.getByText('030 7654321')).toHaveCount(0);
     await expect(page.getByText(ORDER_FAILED)).toHaveCount(0);
@@ -265,7 +265,8 @@ test.describe('Checkout closed by opening hours (English)', () => {
     await fillAndSubmit(page);
 
     const box = page.getByTestId('checkout-fatal-error');
-    await expect(box).toHaveText('We open again tomorrow at 11:30.');
+    await expect(box).toContainText('The restaurant is closed right now.');
+    await expect(box).toContainText('We open again tomorrow at 11:30.');
     await expect(box.getByRole('link')).toHaveCount(0);
     await expect(page.getByText('030 7654321')).toHaveCount(0);
   });
@@ -275,7 +276,8 @@ test.describe('Checkout closed by opening hours (English)', () => {
   }) => {
     await page.clock.setFixedTime(new Date('2026-10-12T22:30:00+02:00'));
     const box = await closedBoxTexts(page, SHOP_WITH_HOURS('11:30', '21:00'));
-    await expect(box).toHaveText('We open again tomorrow at 11:30.');
+    await expect(box).toContainText('The restaurant is closed right now.');
+    await expect(box).toContainText('We open again tomorrow at 11:30.');
     await expect(box.getByRole('link')).toHaveCount(0);
   });
 
@@ -304,6 +306,7 @@ test.describe('Checkout closed by opening hours (English)', () => {
 
     const card = page.getByTestId('checkout-paused');
     await expect(card).toContainText('Closed right now');
+    await expect(card).toContainText('The restaurant is closed right now.');
     await expect(card).toContainText('We open again today at 22:00.');
     await expect(card.getByRole('link', { name: /030/ })).toHaveCount(0);
   });
@@ -320,9 +323,103 @@ test.describe('Checkout closed by opening hours (English)', () => {
     const card = page.getByTestId('checkout-paused');
     await expect(card).toBeVisible();
     await expect(card).toContainText('Closed right now');
+    await expect(card).toContainText('The restaurant is closed right now.');
     await expect(card).toContainText('We open again tomorrow at 11:30.');
     await expect(card).not.toContainText('kitchen break');
     await expect(card.getByRole('link', { name: /030/ })).toHaveCount(0);
+  });
+
+  // Dated closure active now, with the hours from SHOP_WITH_HOURS; times are Berlin local (CEST, +02:00)
+  const closure = (start: string, end: string, reason?: string) => ({
+    id: 'c1', start, end, ...(reason === undefined ? {} : { reason }),
+  });
+  const withClosure = (c: Record<string, unknown>, open = '11:30', close = '21:00') =>
+    SHOP_WITH_HOURS(open, close, { closures: [c] });
+
+  test('closure with reason ending inside today\'s opening window: sentence, reason, reopening today', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-10-12T12:00:00+02:00')); // Monday, open 11:30-21:00
+    const box = await closedBoxTexts(
+      page,
+      withClosure(closure('2026-10-12T11:00:00+02:00', '2026-10-12T17:00:00+02:00', 'Private party')),
+    );
+    await expect(box.locator('p')).toHaveText([
+      'The restaurant is closed right now.',
+      'Private party',
+      'We open again today at 17:00.',
+    ]);
+    await expect(box.getByRole('link')).toHaveCount(0);
+  });
+
+  test('closure whose reopening is several days away names the date', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-10-12T12:00:00+02:00'));
+    const box = await closedBoxTexts(
+      page,
+      withClosure(closure('2026-10-12T11:00:00+02:00', '2026-10-20T08:00:00+02:00', 'Summer break')),
+    );
+    await expect(box.locator('p')).toHaveText([
+      'The restaurant is closed right now.',
+      'Summer break',
+      'We open again on 20 Oct at 11:30.',
+    ]);
+  });
+
+  test('closure ending after closing time reopens tomorrow', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-10-12T12:00:00+02:00'));
+    const box = await closedBoxTexts(
+      page,
+      withClosure(closure('2026-10-12T11:00:00+02:00', '2026-10-12T22:00:00+02:00', 'Burst pipe')),
+    );
+    await expect(box.locator('p')).toHaveText([
+      'The restaurant is closed right now.',
+      'Burst pipe',
+      'We open again tomorrow at 11:30.',
+    ]);
+  });
+
+  test('closure without a reason: sentence and reopening only, no empty or undefined line', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-10-12T12:00:00+02:00'));
+    const box = await closedBoxTexts(
+      page,
+      withClosure(closure('2026-10-12T11:00:00+02:00', '2026-10-12T17:00:00+02:00')),
+    );
+    await expect(box.locator('p')).toHaveText(['The restaurant is closed right now.', 'We open again today at 17:00.']);
+    await expect(box).not.toContainText('undefined');
+    await expect(box).not.toContainText('null');
+  });
+
+  test('closure with a reason but no resolvable reopening shows only sentence and reason', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-10-12T12:00:00+02:00'));
+    const box = await closedBoxTexts(page, {
+      ...SHOP,
+      openingHours: {},
+      closures: [closure('2026-10-12T11:00:00+02:00', '2026-10-12T17:00:00+02:00', 'Private party')],
+    });
+    await expect(box.locator('p')).toHaveText(['The restaurant is closed right now.', 'Private party']);
+    await expect(box).not.toContainText('We open again');
+  });
+
+  test('closure with no reason and no resolvable reopening shows only the sentence', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-10-12T12:00:00+02:00'));
+    const box = await closedBoxTexts(page, {
+      ...SHOP,
+      openingHours: {},
+      closures: [closure('2026-10-12T11:00:00+02:00', '2026-10-12T17:00:00+02:00')],
+    });
+    await expect(box.locator('p')).toHaveText(['The restaurant is closed right now.']);
+  });
+
+  test('plain closed box (quote openNow false, no slots) shows the same combined text', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-10-12T12:00:00+02:00'));
+    await mockShop(page, () =>
+      withClosure(closure('2026-10-12T11:00:00+02:00', '2026-10-12T17:00:00+02:00', 'Private party')),
+    );
+    await seedCart(page);
+    await page.route('**/api/orders/quote', (route) =>
+      route.fulfill(fulfil({ ...okQuote, openNow: false })),
+    );
+    await page.goto('/shops/test-shop/checkout');
+    await expect(page.getByText('Private party')).toBeVisible();
+    await expect(page.getByText('We open again today at 17:00.')).toBeVisible();
   });
 
   test('paused during opening hours still offers the phone', async ({ page }) => {
@@ -352,6 +449,8 @@ test.describe('Checkout closed by opening hours (English)', () => {
     await expect(page.getByLabel('Time')).toBeVisible();
     await page.getByLabel('Time').selectOption(slots[1]);
     await expect(page.getByLabel('Time')).toHaveValue(slots[1]);
+    await expect(page.getByText(/^Times shown in \S+\.$/)).toBeVisible();
+    await expect(page.getByText(/Times shown in .* time/)).toHaveCount(0);
   });
 });
 
@@ -374,14 +473,43 @@ test.describe('Checkout closed by opening hours (German)', () => {
     await submit(page).click();
 
     const box = page.getByTestId('checkout-fatal-error');
-    await expect(box).toHaveText('Wir haben heute geschlossen.');
+    await expect(box).toContainText('Das Restaurant ist gerade geschlossen.');
     await expect(box.getByRole('link')).toHaveCount(0);
   });
 
   test('after hours: reload reads "we open tomorrow", no phone', async ({ page }) => {
     await page.clock.setFixedTime(new Date('2026-10-12T22:30:00+02:00'));
     const box = await closedBoxTexts(page, SHOP_WITH_HOURS('11:30', '21:00'));
-    await expect(box).toHaveText('Wir öffnen morgen wieder um 11:30 Uhr.');
+    await expect(box).toContainText('Das Restaurant ist gerade geschlossen.');
+    await expect(box).toContainText('Wir öffnen morgen wieder um 11:30 Uhr.');
     await expect(box.getByRole('link')).toHaveCount(0);
+  });
+  test('closure with reason ending today: German sentence, reason verbatim, reopening today', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-10-12T12:00:00+02:00'));
+    const box = await closedBoxTexts(
+      page,
+      SHOP_WITH_HOURS('11:30', '21:00', {
+        closures: [{ id: 'c1', start: '2026-10-12T11:00:00+02:00', end: '2026-10-12T17:00:00+02:00', reason: 'Private party' }],
+      }),
+    );
+    await expect(box.locator('p')).toHaveText([
+      'Das Restaurant ist gerade geschlossen.',
+      'Private party',
+      'Wir öffnen heute wieder um 17:00 Uhr.',
+    ]);
+  });
+
+  test('closure without a reason: German sentence and reopening only', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-10-12T12:00:00+02:00'));
+    const box = await closedBoxTexts(
+      page,
+      SHOP_WITH_HOURS('11:30', '21:00', {
+        closures: [{ id: 'c1', start: '2026-10-12T11:00:00+02:00', end: '2026-10-12T17:00:00+02:00' }],
+      }),
+    );
+    await expect(box.locator('p')).toHaveText([
+      'Das Restaurant ist gerade geschlossen.',
+      'Wir öffnen heute wieder um 17:00 Uhr.',
+    ]);
   });
 });

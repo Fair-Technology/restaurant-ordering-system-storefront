@@ -291,7 +291,7 @@ test.describe('Card order', () => {
     await seedCart(page);
     await page.goto('/shops/test-shop/checkout');
 
-    await expect(page.getByText('This restaurant is not taking orders right now.')).toBeVisible();
+    await expect(page.getByText('The restaurant is closed right now.')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Continue to payment' })).toBeDisabled();
   });
 
@@ -1622,7 +1622,7 @@ test.describe('Order for later', () => {
     await seedCart(page);
     await page.goto('/shops/test-shop/checkout');
 
-    await expect(page.getByText('This restaurant is not taking orders right now.')).toBeVisible();
+    await expect(page.getByText('The restaurant is closed right now.')).toBeVisible();
     await expect(page.getByTestId('when')).toHaveCount(0);
   });
 
@@ -2472,7 +2472,7 @@ test.describe('Dishes served later', () => {
     await expect(page.getByTestId('no-time-fits')).toHaveText(
       'Carbonara: not on offer at any time you can order for. Please remove it to continue.',
     );
-    await expect(page.getByText('This restaurant is not taking orders right now.')).toHaveCount(0);
+    await expect(page.getByText('The restaurant is closed right now.')).toHaveCount(0);
     await fillDetails(page);
     await expect(page.getByRole('button', { name: 'Continue to payment' })).toBeDisabled();
   });
@@ -2709,7 +2709,7 @@ test.describe('Dishes served later: more cases', () => {
     await mockBackend(page, { quote: () => ({ ...okQuote, openNow: false, slots: [] }) });
     await seedCart(page);
     await page.goto('/shops/test-shop/checkout');
-    await expect(page.getByText('This restaurant is not taking orders right now.')).toBeVisible();
+    await expect(page.getByText('The restaurant is closed right now.')).toBeVisible();
     await expect(page.getByTestId('no-time-fits')).toHaveCount(0);
   });
 

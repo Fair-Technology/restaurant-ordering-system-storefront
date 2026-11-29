@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { closureReopenText, nextOpeningAfterClosure, type ShopClosure, type WeeklyHours } from './openingHours';
+import { closedCheckoutLines, closureReopenText, nextOpeningAfterClosure, type ShopClosure, type WeeklyHours } from './openingHours';
 
 const TZ = 'Europe/Berlin';
 const EVENING = [{ open: '17:00', close: '22:00' }];
@@ -116,5 +116,64 @@ describe('closureReopenText', () => {
   it('is null for an invalid closure end', () => {
     const c = closure('2026-10-12T09:00:00+02:00', 'nope');
     expect(closureReopenText(c, HOURS, [c], now, TZ, words, 'en-GB')).toBeNull();
+  });
+});
+
+describe('closedCheckoutLines', () => {
+  const now = new Date('2026-10-12T10:00:00+02:00'); // Monday
+  const cw = {
+    closedNow: 'CLOSED',
+    ...words,
+    opensAt: (inDays: number, day: string, t: string) => `opens ${inDays} ${day} ${t}`,
+    weekdayLong: { mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday', sat: 'Saturday', sun: 'Sunday' },
+  };
+  const lines = (
+    c: ShopClosure | null,
+    byHours: boolean,
+    hours: WeeklyHours | undefined,
+    nextOpen: { inDays: number; day: 'mon'; time: string } | null = null,
+  ) => closedCheckoutLines(c, byHours, hours, c ? [c] : undefined, nextOpen, now, TZ, cw, 'en-GB');
+
+  it('closure with reason + reopening later today', () => {
+    const c = { ...closure('2026-10-12T09:00:00+02:00', '2026-10-12T12:00:00+02:00'), reason: 'Party' };
+    expect(lines(c, false, HOURS)).toEqual(['CLOSED', 'Party', 'today 17:00']);
+  });
+
+  it('closure with reason + reopening tomorrow', () => {
+    const c = { ...closure('2026-10-12T09:00:00+02:00', '2026-10-12T23:00:00+02:00'), reason: 'Party' };
+    expect(lines(c, false, HOURS)).toEqual(['CLOSED', 'Party', 'tomorrow 17:00']);
+  });
+
+  it('closure with reason + reopening on a later date', () => {
+    const c = { ...closure('2026-10-12T09:00:00+02:00', '2026-10-20T08:00:00+02:00'), reason: '  Holiday ' };
+    expect(lines(c, false, HOURS)).toEqual(['CLOSED', 'Holiday', 'on 20 Oct 17:00']);
+  });
+
+  it('closure with reason but no computable reopening', () => {
+    const c = { ...closure('2026-10-12T09:00:00+02:00', '2026-10-12T12:00:00+02:00'), reason: 'Party' };
+    expect(lines(c, false, {})).toEqual(['CLOSED', 'Party']);
+    expect(lines(c, false, undefined)).toEqual(['CLOSED', 'Party']);
+  });
+
+  it('closure without a reason but a reopening', () => {
+    const c = closure('2026-10-12T09:00:00+02:00', '2026-10-12T12:00:00+02:00');
+    expect(lines(c, false, HOURS)).toEqual(['CLOSED', 'today 17:00']);
+  });
+
+  it('blank reason is skipped', () => {
+    const c = { ...closure('2026-10-12T09:00:00+02:00', '2026-10-12T12:00:00+02:00'), reason: '   ' };
+    expect(lines(c, false, HOURS)).toEqual(['CLOSED', 'today 17:00']);
+  });
+
+  it('outside hours, no closure, with a reopening', () => {
+    expect(lines(null, true, HOURS, { inDays: 1, day: 'mon', time: '17:00' })).toEqual(['CLOSED', 'opens 1 Monday 17:00']);
+  });
+
+  it('outside hours, no closure, no computable reopening', () => {
+    expect(lines(null, true, {}, null)).toEqual(['CLOSED']);
+  });
+
+  it('neither closure nor outside hours: just the base sentence', () => {
+    expect(lines(null, false, HOURS, { inDays: 1, day: 'mon', time: '17:00' })).toEqual(['CLOSED']);
   });
 });

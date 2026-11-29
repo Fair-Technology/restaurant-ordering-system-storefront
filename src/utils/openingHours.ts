@@ -241,3 +241,43 @@ export function closureReopenText(
   const date = new Intl.DateTimeFormat(locale, { timeZone, day: 'numeric', month: 'short' }).format(opensAt);
   return words.onDate(date, time);
 }
+
+/**
+ * Lines for the checkout "closed" box: a base sentence, then (when known) the dated closure's
+ * reason exactly as typed and/or when the shop opens again. When the page cannot tell why the
+ * shop is closed (no local hours/closure data), only the base sentence is returned.
+ */
+export function closedCheckoutLines(
+  closureNow: ShopClosure | null,
+  closedByHours: boolean,
+  hours: WeeklyHours | undefined,
+  closures: ShopClosure[] | undefined,
+  nextOpen: { inDays: number; day: WeekDay; time: string } | null,
+  now: Date,
+  timeZone: string | undefined,
+  words: {
+    closedNow: string;
+    today: (t: string) => string;
+    tomorrow: (t: string) => string;
+    onDate: (d: string, t: string) => string;
+    opensAt: (inDays: number, day: string, time: string) => string;
+    weekdayLong: Record<WeekDay, string>;
+  },
+  locale: string,
+): string[] {
+  const lines = [words.closedNow];
+  if (closureNow) {
+    const reason = closureNow.reason?.trim();
+    if (reason) lines.push(reason);
+    if (hours) {
+      const reopen = closureReopenText(
+        closureNow, hours, closures, now, timeZone,
+        { today: words.today, tomorrow: words.tomorrow, onDate: words.onDate }, locale,
+      );
+      if (reopen) lines.push(reopen);
+    }
+  } else if (closedByHours && nextOpen) {
+    lines.push(words.opensAt(nextOpen.inDays, words.weekdayLong[nextOpen.day], nextOpen.time));
+  }
+  return lines;
+}
