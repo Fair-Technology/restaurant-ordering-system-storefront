@@ -7,14 +7,19 @@
 //    and named a different current slug (a retired slug, spec §16) -> permanent redirect to /shops/<current>.
 //  - The shell is fetched live from the REQUEST's own origin (never configured / baked).
 //  - Shell cache is per-origin; shop meta cache is per-shop (two lifetimes).
+//  - A shell is only cached or served after its referenced /assets/* paths are confirmed reachable (HEAD,
+//    best-effort, short timeout); a shell that fails this check is never served — fall back to a verified
+//    last-good copy, else the asset-free fail-open page. This is what stops a stale post-deploy shell from
+//    shipping a 404 script/style reference.
 //  - exactly one <title> in the head: the Function rewrites the shell's own title on a full load.
 
 export const MARKER = '<!--og-inject-->';
-export const SHELL_TTL_MS = 60_000;
+export const SHELL_TTL_MS = 15_000;
 export const SHELL_TIMEOUT_MS = 2_000;
 export const META_TTL_MS = 5 * 60_000;
 export const META_NEGATIVE_TTL_MS = 30_000;
 export const SHOP_TIMEOUT_MS = 1_000;
+export const ASSET_CHECK_TIMEOUT_MS = 1_000;
 export const NOINDEX_TAG = '<meta name="robots" content="noindex, nofollow">';
 export const FALLBACK_IMAGE_PATH = '/og-fallback.png'; // 1200x630 raster in public/ — social crawlers do not render SVG
 export const PLATFORM_DESCRIPTION = 'Order online directly from your favourite local restaurants.';
@@ -205,6 +210,39 @@ export function minimalPage() {
   return `<!doctype html><html lang="en"><head><meta charset="UTF-8">${NOINDEX_TAG}<meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Shop unavailable</title></head><body><p>This shop is temporarily unavailable. Please try again shortly.</p></body></html>`;
 }
 
+const ASSET_REF_RE = /(?:src|href)="(\/assets\/[^"]+)"/g;
+
+/** Every distinct /assets/... path referenced by the shell's <script src> / <link href> tags. */
+export function extractAssetPaths(html) {
+  const out = new Set();
+  for (const m of String(html).matchAll(ASSET_REF_RE)) out.add(m[1]);
+  return [...out];
+}
+
+/**
+ * True only if every /assets/* path the shell references answers a HEAD with an ok status. No assets -> true
+ * (nothing to verify). Any error / non-ok / timeout -> false. Never throws.
+ */
+export async function shellAssetsOk(fetchFn, html, origin, timeoutMs = ASSET_CHECK_TIMEOUT_MS) {
+  try {
+    const paths = extractAssetPaths(html);
+    if (paths.length === 0) return true;
+    const results = await Promise.all(
+      paths.map(async (p) => {
+        try {
+          const res = await fetchFn(`${origin}${p}`, { method: 'HEAD', signal: AbortSignal.timeout(timeoutMs) });
+          return Boolean(res && res.ok);
+        } catch {
+          return false;
+        }
+      }),
+    );
+    return results.every(Boolean);
+  } catch {
+    return false;
+  }
+}
+
 async function fetchText(fetchFn, url, timeoutMs) {
   const res = await fetchFn(url, { signal: AbortSignal.timeout(timeoutMs), redirect: 'error' });
   if (!res.ok) throw new Error(`status ${res.status}`);
@@ -295,17 +333,27 @@ export async function handleShell({ originalUrl, deps }) {
     }
   }
 
-  // --- shell: per-origin cache, last-good on failure ---
+  // --- shell: per-origin cache; only verified shells (assets reachable) are cached or served ---
   let shell = null;
   const cached = shellCache.get(origin);
   if (cached && now() - cached.at < SHELL_TTL_MS) {
-    shell = cached.html;
+    shell = cached.html; // verified when cached; TTL window is short
   } else {
+    let fetched = null;
     try {
-      shell = await fetchText(fetchFn, `${origin}/index.html`, SHELL_TIMEOUT_MS);
-      shellCache.set(origin, { html: shell, at: now() });
+      fetched = await fetchText(fetchFn, `${origin}/index.html`, SHELL_TIMEOUT_MS);
     } catch {
-      shell = cached ? cached.html : null; // last-good (stale) if any
+      fetched = null;
+    }
+    if (fetched && (await shellAssetsOk(fetchFn, fetched, origin))) {
+      shell = fetched;
+      shellCache.set(origin, { html: shell, at: now() });
+    } else if (cached && (await shellAssetsOk(fetchFn, cached.html, origin))) {
+      // fresh fetch was missing/broken (stale-edge deploy window) — fall back to last-good ONLY if ITS assets
+      // still resolve too (a deploy may have removed both builds' assets by now)
+      shell = cached.html;
+    } else {
+      shell = null; // neither candidate is safe to serve — fail-open path below (no assets)
     }
   }
   if (!shell) {

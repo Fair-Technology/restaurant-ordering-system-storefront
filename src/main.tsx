@@ -5,6 +5,12 @@ import { store } from './store';
 import './main.css';
 import App from './App.tsx';
 import { migrateLegacyCartKeys } from './utils/cartKeyMigration';
+import { reloadOnceFor } from './utils/lazyWithReload';
+
+// Vite fires this when a modulepreload / dynamic-import fetch fails (stale hashed chunk after a deploy).
+window.addEventListener('vite:preloadError', () => {
+  reloadOnceFor('vite-preload');
+});
 
 // Must run before any component dispatches loadCart.
 migrateLegacyCartKeys();

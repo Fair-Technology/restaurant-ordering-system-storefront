@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { handleShell, escapeHtml, classify, parseOriginalUrl, parseShellHosts, isAllowedShellHost, applyTitle, shopSlugFromPath, shopRedirectLocation, REDIRECT_STATUS, PLATFORM_DESCRIPTION, DEFAULT_PLATFORM_NAME } from '../src/lib/shell.js';
+import { handleShell, escapeHtml, classify, parseOriginalUrl, parseShellHosts, isAllowedShellHost, applyTitle, shopSlugFromPath, shopRedirectLocation, REDIRECT_STATUS, PLATFORM_DESCRIPTION, DEFAULT_PLATFORM_NAME, SHELL_TTL_MS, extractAssetPaths, shellAssetsOk } from '../src/lib/shell.js';
 
 const ORIGIN = 'https://store.example.com';
 const SHELL = '<html><head><!--og-inject--><title>x</title><script type="module" src="/assets/a-123.js"></script></head><body></body></html>';
@@ -11,8 +11,13 @@ const SHOPS = {
   junk: { slug: 'x/../y', name: 'Junk Cafe', address: {}, branding: { heroImageUrl: null, logoUrl: null } },
   bare: { name: 'Bare Cafe', address: {}, branding: { heroImageUrl: null, logoUrl: null } },
 };
-function mkFetch({ shell = SHELL, shopFail, shopHang, shellFail, platformFail, origin = ORIGIN } = {}) {
+function mkFetch({ shell = SHELL, shopFail, shopHang, shellFail, platformFail, origin = ORIGIN, brokenAssets = [], assetCheckFails = [] } = {}) {
   return async (url, opts) => {
+    if (url.startsWith(`${origin}/assets/`)) {
+      const p = url.slice(origin.length);
+      if (assetCheckFails.includes(p)) throw new Error('asset check failed');
+      return { ok: !brokenAssets.includes(p), status: brokenAssets.includes(p) ? 404 : 200 };
+    }
     if (url === `${origin}/index.html`) {
       if (shellFail) throw new Error('down');
       return { ok: true, text: async () => shell };
@@ -352,4 +357,71 @@ test('redirect helpers', () => {
   assert.equal(shopRedirectLocation('/shops/old', undefined, 'old', 'new'), '/shops/new');
   assert.equal(parseOriginalUrl(`${ORIGIN}/shops/x/checkout?t=tok&x=1`).search, '?t=tok&x=1');
   assert.equal(parseOriginalUrl(`${ORIGIN}/shops/x`).search, '');
+});
+
+// --- Shell asset verification (stale CDN edge after a deploy) ---
+const OLD_SHELL = '<html><head><!--og-inject--><title>x</title><script type="module" src="/assets/old-999.js"></script></head><body></body></html>';
+
+function mkDeps(f, shellCache, tRef) {
+  return { fetch: f, shellCache, metaCache: new Map(), backendBase: 'https://be/api', now: () => tRef.t };
+}
+const goShop = (deps) => handleShell({ originalUrl: `${ORIGIN}/shops/fish`, deps });
+
+test('T11 repro: deploy swaps assets — stale shell with a dead asset is never served', async () => {
+  // (a) a verified-good shell was cached: fall back to it, never the broken one
+  const shellCache = new Map();
+  const tRef = { t: 0 };
+  const first = await goShop(mkDeps(mkFetch(), shellCache, tRef));
+  assert.match(first.body, /a-123\.js/);
+  tRef.t = SHELL_TTL_MS + 1;
+  const r = await goShop(mkDeps(mkFetch({ shell: OLD_SHELL, brokenAssets: ['/assets/old-999.js'] }), shellCache, tRef));
+  assert.equal(r.status, 200);
+  assert.doesNotMatch(r.body, /old-999\.js/);
+  assert.match(r.body, /a-123\.js/);
+  assert.match(r.body, NOINDEX);
+  assert.equal(shellCache.get(ORIGIN).html, SHELL); // broken shell was not cached
+
+  // (b) no verified-good shell: asset-free minimal page
+  const cold = await goShop(mkDeps(mkFetch({ shell: OLD_SHELL, brokenAssets: ['/assets/old-999.js'] }), new Map(), { t: 0 }));
+  assert.equal(cold.status, 200);
+  assert.doesNotMatch(cold.body, /old-999\.js|<script|src=/);
+  assert.match(cold.body, NOINDEX);
+  assert.match(cold.body, /Shop unavailable/);
+});
+
+test('T11 both builds gone: cached last-good also has a dead asset -> asset-free fail-open page', async () => {
+  const shellCache = new Map();
+  const tRef = { t: 0 };
+  await goShop(mkDeps(mkFetch(), shellCache, tRef));
+  tRef.t = SHELL_TTL_MS + 1;
+  const r = await goShop(
+    mkDeps(mkFetch({ shell: OLD_SHELL, brokenAssets: ['/assets/old-999.js', '/assets/a-123.js'] }), shellCache, tRef),
+  );
+  assert.equal(r.status, 200);
+  assert.doesNotMatch(r.body, /old-999\.js|a-123\.js|<script|src=/);
+  assert.match(r.body, NOINDEX);
+});
+
+test('shell within TTL is trusted without re-verifying assets', async () => {
+  const shellCache = new Map();
+  const tRef = { t: 0 };
+  await goShop(mkDeps(mkFetch(), shellCache, tRef));
+  let heads = 0;
+  const inner = mkFetch({ brokenAssets: ['/assets/a-123.js'] });
+  const r = await goShop(mkDeps((u, o) => (o?.method === 'HEAD' && heads++, inner(u, o)), shellCache, tRef));
+  assert.equal(heads, 0);
+  assert.match(r.body, /a-123\.js/);
+});
+
+test('extractAssetPaths / shellAssetsOk', async () => {
+  const html =
+    '<link rel="modulepreload" href="/assets/v-1.js"><link rel="stylesheet" href="/assets/s-1.css"><script src="/assets/a-123.js"></script><script src="/assets/a-123.js"></script><link href="/favicon.svg">';
+  assert.deepEqual(extractAssetPaths(html), ['/assets/v-1.js', '/assets/s-1.css', '/assets/a-123.js']);
+  assert.deepEqual(extractAssetPaths('<html></html>'), []);
+  const ok = async () => ({ ok: true });
+  assert.equal(await shellAssetsOk(ok, html, ORIGIN), true);
+  assert.equal(await shellAssetsOk(async () => { throw new Error('never'); }, '<html></html>', ORIGIN), true);
+  assert.equal(await shellAssetsOk(mkFetch({ brokenAssets: ['/assets/s-1.css'] }), html, ORIGIN), false);
+  assert.equal(await shellAssetsOk(mkFetch({ assetCheckFails: ['/assets/v-1.js'] }), html, ORIGIN), false);
+  assert.equal(await shellAssetsOk(mkFetch(), html, ORIGIN), true);
 });
