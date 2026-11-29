@@ -5,8 +5,8 @@ import { toComboChoiceDtos } from '../../utils/combo';
 import { readOtherTime } from '../../utils/otherTimeChoice';
 import { cartHasAgeRestrictedItem } from '../../utils/ageRestriction';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Check, ChevronLeft, Lock, Phone } from 'lucide-react';
-import { telHref, openState, nextOpening, activeClosure, closedCheckoutLines, type WeeklyHours, type ShopClosure } from '../../utils/openingHours';
+import { Check, ChevronLeft, Lock } from 'lucide-react';
+import { openState, nextOpening, activeClosure, closedCheckoutLines, type WeeklyHours, type ShopClosure } from '../../utils/openingHours';
 import { Elements } from '@stripe/react-stripe-js';
 import { CheckoutPageSkeleton } from '../../shared/Skeletons';
 import NavBar from '../../shared/NavBar';
@@ -302,7 +302,6 @@ const CheckoutPage: React.FC = () => {
   const pausedBackAt = shopPaused
     ? pauseResumeTime(shopNoticeFields?.ordersPausedUntil, timeZone, new Date(), pageLanguage)
     : null;
-  const shopPhone = (resolvedShopData as { phone?: string | null } | undefined)?.phone ?? null;
   // Mirrors ShopView: nobody can answer the phone outside opening hours or during a dated closure
   const shopOpeningHours = (resolvedShopData as { openingHours?: WeeklyHours } | undefined)?.openingHours;
   const shopClosures = (resolvedShopData as { closures?: ShopClosure[] } | undefined)?.closures;
@@ -310,7 +309,7 @@ const CheckoutPage: React.FC = () => {
   const closedByHours =
     !!shopOpeningHours && Object.keys(shopOpeningHours).length > 0 &&
     !openState(shopOpeningHours, new Date(), timeZone).open;
-  const outsideHours = !!closureNow || closedByHours; // no phone, "closed" framing, when true
+  const outsideHours = !!closureNow || closedByHours; // "closed" framing, when true
   const nextOpen = !closureNow && closedByHours && shopOpeningHours
     ? nextOpening(shopOpeningHours, new Date(), timeZone)
     : null;
@@ -605,15 +604,6 @@ const CheckoutPage: React.FC = () => {
             {(outsideHours ? closedLines : [copy.noticeOfflineText]).map((line, i) => (
               <p key={i} className="text-[15px] leading-relaxed text-[#5c524b]">{line}</p>
             ))}
-            {shopPhone && !outsideHours && (
-              <a
-                href={telHref(shopPhone)}
-                className="inline-flex h-12 items-center justify-center gap-2 rounded-full border-[1.5px] border-gray-900 bg-white px-6 text-[15px] font-bold text-gray-900"
-              >
-                <Phone className="h-4 w-4" aria-hidden="true" />
-                {copy.noticeCallUs} {shopPhone}
-              </a>
-            )}
             <Link to={`/shops/${slug}`} className="flex h-12 items-center justify-center rounded-full bg-gray-900 px-6 text-[15px] font-bold text-white">
               {copy.backToMenu}
             </Link>
@@ -746,7 +736,6 @@ const CheckoutPage: React.FC = () => {
                       title={outsideHours ? copy.noticeClosedTitle : copy.noticePausedTitle}
                       message={outsideHours ? closedLines : pausedMessageText}
                       backAt={outsideHours ? null : pausedBackAt}
-                      phone={outsideHours ? null : shopPhone}
                       backToMenuHref={`/shops/${slug}`}
                       copy={copy}
                     />
@@ -1156,12 +1145,6 @@ const CheckoutPage: React.FC = () => {
                       {showClosedFatal
                         ? closedLines.map((line, i) => <p key={i}>{line}</p>)
                         : <p>{copy.noticeOfflineText}</p>}
-                      {shopPhone && !showClosedFatal && (
-                        <a href={telHref(shopPhone)} className="inline-flex items-center gap-2 font-bold underline">
-                          <Phone className="h-4 w-4" aria-hidden="true" />
-                          {copy.noticeCallUs} {shopPhone}
-                        </a>
-                      )}
                     </div>
                   )}
 

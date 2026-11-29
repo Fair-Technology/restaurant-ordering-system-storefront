@@ -1,16 +1,12 @@
 import React, { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { CirclePause, Clock, Phone, WifiOff } from 'lucide-react';
-import { telHref } from '../../utils/openingHours';
+import { CirclePause, Clock, WifiOff } from 'lucide-react';
 
 interface ShopNoticeModalProps {
   kind: 'closed' | 'paused' | 'offline';
   title: string;
   /** One or two short sentences */
   lines: string[];
-  /** Paused only: the shop's phone number, for ordering by phone */
-  phone?: string | null;
-  phoneLabel?: string;
   okLabel: string;
   /** False for the offline popup: no OK button, no Escape, no click beside it */
   dismissible?: boolean;
@@ -22,7 +18,7 @@ interface ShopNoticeModalProps {
  * online ordering. It sits over the page instead of pushing the menu down, and goes away with OK
  * (or Escape, or a click beside it). The offline kind cannot be closed at all.
  */
-const ShopNoticeModal: React.FC<ShopNoticeModalProps> = ({ kind, title, lines, phone, phoneLabel, okLabel, dismissible = true, onClose }) => {
+const ShopNoticeModal: React.FC<ShopNoticeModalProps> = ({ kind, title, lines, okLabel, dismissible = true, onClose }) => {
   const titleId = useId();
   const okRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -35,7 +31,7 @@ const ShopNoticeModal: React.FC<ShopNoticeModalProps> = ({ kind, title, lines, p
     (okRef.current ?? dialogRef.current)?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (!dismissible) {
-        // Not closable: Escape does nothing, and Tab stays on the dialog (phone link at most)
+        // Not closable: Escape does nothing, and Tab stays on the dialog
         if (e.key === 'Escape') e.preventDefault();
         if (e.key === 'Tab') {
           const items = dialogRef.current?.querySelectorAll<HTMLElement>('a[href]');
@@ -83,15 +79,6 @@ const ShopNoticeModal: React.FC<ShopNoticeModalProps> = ({ kind, title, lines, p
             <p key={line}>{line}</p>
           ))}
         </div>
-        {phone && (
-          <p className="mt-3 text-sm text-gray-600">
-            {phoneLabel}{' '}
-            <a href={telHref(phone)} className="inline-flex items-center gap-1 font-semibold text-gray-900 underline underline-offset-2">
-              <Phone className="h-3.5 w-3.5" aria-hidden="true" />
-              {phone}
-            </a>
-          </p>
-        )}
         {dismissible && (
         <button
           ref={okRef}

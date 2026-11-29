@@ -582,8 +582,6 @@ const ShopView = () => {
                   copy.noticeClosedText(canOrderLater),
                 ]
           }
-          phone={noticeKind !== 'closed' ? (resolvedShopData as { phone?: string | null } | undefined)?.phone : null}
-          phoneLabel={copy.noticeCallUs}
           okLabel={copy.noticeOk}
           onClose={dismissNotice}
         />
