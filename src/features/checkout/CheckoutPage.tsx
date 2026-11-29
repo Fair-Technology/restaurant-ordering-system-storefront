@@ -46,6 +46,7 @@ import { orderCopy } from '../../utils/orderCopy';
 import { discountProblemText, normaliseCodeInput } from '../../utils/discount';
 import { effectiveWhen, slotDays, type WhenChoice } from '../../utils/slots';
 import { useTableSession } from '../../hooks/useTableSession';
+import TableSwitchNote from './components/TableSwitchNote';
 import { readTableSession } from '../../utils/tableSession';
 import FulfilmentChoiceCard from '../shop/FulfilmentChoiceCard';
 import DeliveryPostcodeBox from '../shop/DeliveryPostcodeBox';
@@ -173,7 +174,7 @@ const CheckoutPage: React.FC = () => {
   // dishes, closing time and which payment method this restaurant offers.
   const fulfilment = (resolvedShopData as { fulfilment?: ShopFulfilment } | undefined)?.fulfilment;
   const dineInOn = (fulfilment?.modes ?? []).includes('dine_in');
-  const { table, unbind } = useTableSession(slug, dineInOn);
+  const { table, switchedFrom, leaveTable, restoreTable, unbind } = useTableSession(slug, dineInOn);
   const [tableNotice, setTableNotice] = useState<string | null>(null);
   const { postcode: deliveryPostcode, choose: chooseDelivery, clear: clearDelivery } = useDeliverySession(slug);
   const [askingPostcode, setAskingPostcode] = useState(false);
@@ -186,6 +187,18 @@ const CheckoutPage: React.FC = () => {
     setAskingPostcode(false);
   };
   const copy = orderCopy(pageLanguage);
+  const tableSwitchBlock =
+    table ? (
+      <button
+        type="button"
+        onClick={leaveTable}
+        className="inline-flex min-h-11 min-w-0 max-w-full items-center whitespace-normal break-words px-1 py-2 text-xs text-[#9a9289] underline underline-offset-2 hover:text-[#5c524b]"
+      >
+        {copy.leaveTableAt(table)}
+      </button>
+    ) : switchedFrom ? (
+      <TableSwitchNote table={switchedFrom} onRestore={restoreTable} copy={copy} />
+    ) : null;
   // Basket lines the restaurant cannot deliver; they must be removed (or the order switched to pickup) before paying
   const deliveryUnavailableIndexes =
     mode === 'delivery'
@@ -398,6 +411,7 @@ const CheckoutPage: React.FC = () => {
     if ('data' in res && res.data) {
       if (res.data.kind === 'placed') {
         dispatch(clearCart());
+        if (switchedFrom) unbind();
         clearCheckoutDetails(slug ?? '');
         addActiveOrder(slug ?? '', {
           orderId: res.data.orderId,
@@ -484,6 +498,7 @@ const CheckoutPage: React.FC = () => {
   function handlePaymentSuccess() {
     if (!checkoutData) return;
     dispatch(clearCart());
+    if (switchedFrom) unbind();
     clearCheckoutDetails(slug ?? '');
     addActiveOrder(slug ?? '', {
       orderId: checkoutData.orderId,
@@ -593,15 +608,7 @@ const CheckoutPage: React.FC = () => {
             <Link to={`/shops/${slug}`} className="flex h-12 items-center justify-center rounded-full bg-gray-900 px-6 text-[15px] font-bold text-white">
               {copy.backToMenu}
             </Link>
-            {table && (
-              <button
-                type="button"
-                onClick={unbind}
-                className="inline-flex min-h-11 min-w-0 max-w-full items-center whitespace-normal break-words px-1 py-2 text-xs text-[#9a9289] underline underline-offset-2 hover:text-[#5c524b]"
-              >
-                {copy.leaveTableAt(table)}
-              </button>
-            )}
+            {tableSwitchBlock}
           </div>
         </main>
         <Footer slug={slug} />
@@ -624,6 +631,7 @@ const CheckoutPage: React.FC = () => {
             <Link to={`/shops/${slug}`} className="flex h-12 items-center justify-center rounded-full bg-gray-900 px-6 text-[15px] font-bold text-white">
               {copy.backToMenu}
             </Link>
+            {tableSwitchBlock}
           </div>
         </main>
         <Footer slug={slug} />
@@ -720,7 +728,9 @@ const CheckoutPage: React.FC = () => {
                       deliveryUnavailableIndexes={deliveryUnavailableIndexes}
                       onSwitchToPickup={switchToPickup}
                       table={table}
-                      onLeaveTable={unbind}
+                      onLeaveTable={leaveTable}
+                      switchedFrom={switchedFrom}
+                      onRestoreTable={restoreTable}
                     />
                     <PausedNotice
                       role={pausedRole}
@@ -767,7 +777,9 @@ const CheckoutPage: React.FC = () => {
                   deliveryUnavailableIndexes={deliveryUnavailableIndexes}
                   onSwitchToPickup={switchToPickup}
                   table={table}
-                  onLeaveTable={unbind}
+                  onLeaveTable={leaveTable}
+                  switchedFrom={switchedFrom}
+                  onRestoreTable={restoreTable}
                 />
 
                 {!table && visibleModes.length > 1 && (

@@ -880,6 +880,14 @@ test.describe('Table order', () => {
     await expect(page.getByRole('img', { name: 'Ordering for table 7' })).toHaveCount(0);
     await expect(page.getByTestId('fulfilment-choice')).toBeVisible();
     await expect(page.getByRole('radio', { name: /^Collection/ })).toBeChecked();
+    // The switch is explained, survives a reload, and can be undone without rescanning.
+    const note = page.getByRole('status').filter({ hasText: 'Changed to collection. This order is no longer for table 7.' });
+    await expect(note).toBeVisible();
+    await page.reload();
+    await expect(note).toBeVisible();
+    await note.getByRole('button', { name: 'Back to table 7' }).click();
+    await expect(page.getByRole('img', { name: 'Ordering for table 7' })).toBeVisible();
+    await expect(note).toHaveCount(0);
   });
 
   test('dine-in switched off mid-checkout forgets the table', async ({ page }) => {

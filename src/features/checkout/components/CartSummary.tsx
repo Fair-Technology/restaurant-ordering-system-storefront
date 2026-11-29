@@ -16,6 +16,7 @@ import type { OrderCopy } from '../../../utils/orderCopy';
 import ProductModal from '../../menu/ProductModal';
 import ComboModal from '../../menu/ComboModal';
 import { comboPicksFromChoices } from '../../../utils/combo';
+import TableSwitchNote from './TableSwitchNote';
 import ConfirmModal from '../../../shared/ConfirmModal';
 import DishTimeLine from '../../../shared/DishTimeLine';
 import { useDishTimes } from '../../../hooks/useDishTimes';
@@ -50,6 +51,8 @@ interface CartSummaryProps {
   /** Current table session, if any, and the action that drops it back to collection. */
   table?: string | null;
   onLeaveTable?: () => void;
+  switchedFrom?: string | null;
+  onRestoreTable?: () => void;
 }
 
 /**
@@ -63,6 +66,8 @@ const CartSummary: React.FC<CartSummaryProps> = ({ slug, products, copy, limited
   onSwitchToPickup,
   table,
   onLeaveTable,
+  switchedFrom,
+  onRestoreTable,
 }) => {
   const dishTimes = useDishTimes();
   const dispatch = useAppDispatch();
@@ -91,7 +96,7 @@ const CartSummary: React.FC<CartSummaryProps> = ({ slug, products, copy, limited
           <Link to={`/shops/${slug}`} className="text-sm font-bold text-gray-900 underline underline-offset-4">
             {copy.backToMenu}
           </Link>
-          {table && onLeaveTable && (
+          {table && onLeaveTable ? (
             <div>
               <button
                 type="button"
@@ -101,7 +106,9 @@ const CartSummary: React.FC<CartSummaryProps> = ({ slug, products, copy, limited
                 {copy.leaveTableAt(table)}
               </button>
             </div>
-          )}
+          ) : switchedFrom && onRestoreTable ? (
+            <TableSwitchNote table={switchedFrom} onRestore={onRestoreTable} copy={copy} />
+          ) : null}
         </div>
       ) : (
         <>
@@ -215,7 +222,7 @@ const CartSummary: React.FC<CartSummaryProps> = ({ slug, products, copy, limited
               </span>
               {copy.basketAddMore}
             </Link>
-            {table && onLeaveTable && (
+            {table && onLeaveTable ? (
               <button
                 type="button"
                 onClick={onLeaveTable}
@@ -223,7 +230,9 @@ const CartSummary: React.FC<CartSummaryProps> = ({ slug, products, copy, limited
               >
                 {copy.leaveTableAt(table)}
               </button>
-            )}
+            ) : switchedFrom && onRestoreTable ? (
+              <TableSwitchNote table={switchedFrom} onRestore={onRestoreTable} copy={copy} />
+            ) : null}
           </div>
         </>
       )}

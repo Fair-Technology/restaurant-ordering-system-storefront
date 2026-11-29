@@ -13,6 +13,9 @@ export interface TableSession {
   slug: string;
   label: string;
   boundAt: number;
+  /** Set when the diner switched to collection; the session is kept (not cleared) so they can go back.
+   *  Absent/undefined means the table is currently in effect. */
+  leftAt?: number;
 }
 
 export function tableSessionKey(slug: string): string {
@@ -30,12 +33,15 @@ export function readTableSession(slug: string, nowMs: number): TableSession | nu
       normaliseTableNumber(s.label) === s.label &&
       typeof s.boundAt === 'number' &&
       Number.isFinite(s.boundAt) &&
+      (s.leftAt === undefined || (typeof s.leftAt === 'number' && Number.isFinite(s.leftAt))) &&
       nowMs - s.boundAt < TABLE_SESSION_TTL_MS;
     if (!ok) {
       sessionStorage.removeItem(tableSessionKey(slug));
       return null;
     }
-    return { slug, label: s.label as string, boundAt: s.boundAt as number };
+    const out: TableSession = { slug, label: s.label as string, boundAt: s.boundAt as number };
+    if (s.leftAt !== undefined) out.leftAt = s.leftAt;
+    return out;
   } catch {
     return null;
   }

@@ -198,6 +198,8 @@ export interface OrderCopy {
   emailedCopy: string;
   tableBadgeKicker: string;
   leaveTableAt: (table: string) => string;
+  switchedToCollectionNote: (table: string) => string;
+  backToTable: (table: string) => string;
   tableInvalid: string;
   orderingForTable: (label: string) => string;
   tableExpired: string;
@@ -557,6 +559,8 @@ const en: OrderCopy = {
   emailedCopy: 'We have emailed you a confirmation.',
   tableBadgeKicker: 'TABLE',
   leaveTableAt: (t) => `Not at table ${t}? Collect instead`,
+  switchedToCollectionNote: (t) => `Changed to collection. This order is no longer for table ${t}.`,
+  backToTable: (t) => `Back to table ${t}`,
   tableInvalid: 'This table QR code is not valid. Please ask a member of staff.',
   orderingForTable: (l) => `Ordering for table ${l}`,
   tableExpired: 'Your table session has expired. Please scan the QR code on your table again.',
@@ -921,6 +925,8 @@ const de: OrderCopy = {
   emailedCopy: 'Wir haben Ihnen eine Bestätigung per E-Mail geschickt.',
   tableBadgeKicker: 'TISCH',
   leaveTableAt: (t) => `Nicht an Tisch ${t}? Zur Abholung`,
+  switchedToCollectionNote: (t) => `Auf Abholung umgestellt. Diese Bestellung ist nicht mehr für Tisch ${t}.`,
+  backToTable: (t) => `Zurück zu Tisch ${t}`,
   tableInvalid: 'Dieser Tisch-QR-Code ist ungültig. Bitte wenden Sie sich an das Personal.',
   orderingForTable: (l) => `Bestellung für Tisch ${l}`,
   tableExpired: 'Ihre Tischsitzung ist abgelaufen. Bitte scannen Sie den QR-Code auf Ihrem Tisch erneut.',
