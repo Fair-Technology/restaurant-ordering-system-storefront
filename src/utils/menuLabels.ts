@@ -26,10 +26,10 @@ const DE: MenuLabels = {
 };
 
 /**
- * The allergen/additive box and the language switcher are the only bilingual
- * UI on the storefront in this slice (spec §21 item 2, product default 7) —
- * everything else around the menu stays English. `lang === 'de'` gets the
- * German set; anything else falls back to English.
+ * Platform-owned allergen/additive wording. Callers must pass the diner's PAGE
+ * language (the DE/EN picker, via `pageLanguageOf`), not the menu language of
+ * the dish. `lang === 'de'` gets the German set; anything else falls back to
+ * English (mirrors `pageLanguageOf`).
  */
 export function menuLabels(lang: string | undefined): MenuLabels {
   return lang === 'de' ? DE : EN;
