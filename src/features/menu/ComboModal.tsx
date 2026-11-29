@@ -481,7 +481,7 @@ const ComboModal: React.FC<ComboModalProps> = ({
                             <span className="ml-1 font-medium normal-case tracking-normal">
                               ·{' '}
                               {ag.minSelectable > 0
-                                ? orderCopy(product.language ?? '').addonChooseAtLeast(ag.minSelectable)
+                                ? copy.addonChooseAtLeast(ag.minSelectable)
                                 : copy.productOptional.toLowerCase()}
                             </span>
                           </div>
