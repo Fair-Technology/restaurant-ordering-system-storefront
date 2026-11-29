@@ -6,7 +6,7 @@ import { readOtherTime } from '../../utils/otherTimeChoice';
 import { cartHasAgeRestrictedItem } from '../../utils/ageRestriction';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Check, ChevronLeft, Lock, Phone } from 'lucide-react';
-import { telHref, openState, nextOpening, activeClosure, type WeeklyHours, type ShopClosure } from '../../utils/openingHours';
+import { telHref, openState, nextOpening, activeClosure, closedCheckoutLines, type WeeklyHours, type ShopClosure } from '../../utils/openingHours';
 import { Elements } from '@stripe/react-stripe-js';
 import { CheckoutPageSkeleton } from '../../shared/Skeletons';
 import NavBar from '../../shared/NavBar';
@@ -314,11 +314,18 @@ const CheckoutPage: React.FC = () => {
   const nextOpen = !closureNow && closedByHours && shopOpeningHours
     ? nextOpening(shopOpeningHours, new Date(), timeZone)
     : null;
-  const closedLine = closureNow
-    ? closureNow.reason?.trim() || copy.noticeClosedToday
-    : nextOpen
-      ? copy.noticeOpensAt(nextOpen.inDays, copy.weekdayLong[nextOpen.day], nextOpen.time)
-      : copy.noticeClosedToday;
+  const closedLines = closedCheckoutLines(
+    closureNow, closedByHours, shopOpeningHours, shopClosures, nextOpen, new Date(), timeZone,
+    {
+      closedNow: copy.closedNow,
+      today: (t) => copy.noticeOpensAt(0, '', t),
+      tomorrow: (t) => copy.noticeOpensAt(1, '', t),
+      onDate: (d, t) => copy.noticeOpensOnDate(d, t),
+      opensAt: copy.noticeOpensAt,
+      weekdayLong: copy.weekdayLong,
+    },
+    pageLanguage === 'de' ? 'de-DE' : 'en-GB',
+  );
   const showClosedFatal = fatalError === 'closed' || quoteShopClosed || (fatalError === 'offline' && outsideHours);
   const quoteSlots = useMemo(() => quote?.slots ?? [], [quote?.slots]);
   const hasSlots = mode !== 'dine_in' && quoteSlots.length > 0;
@@ -595,7 +602,9 @@ const CheckoutPage: React.FC = () => {
         <main id="main-content" className="mx-auto flex w-full max-w-2xl flex-1 items-center justify-center px-4 py-12">
           <div className="flex w-full flex-col items-center gap-4 rounded-[20px] border border-[#efe7de] bg-white p-8 text-center" data-testid="shop-offline">
             <h1 className="font-display text-[28px] font-semibold leading-tight text-gray-900">{outsideHours ? copy.noticeClosedTitle : copy.noticeOfflineTitle}</h1>
-            <p className="text-[15px] leading-relaxed text-[#5c524b]">{outsideHours ? closedLine : copy.noticeOfflineText}</p>
+            {(outsideHours ? closedLines : [copy.noticeOfflineText]).map((line, i) => (
+              <p key={i} className="text-[15px] leading-relaxed text-[#5c524b]">{line}</p>
+            ))}
             {shopPhone && !outsideHours && (
               <a
                 href={telHref(shopPhone)}
@@ -735,7 +744,7 @@ const CheckoutPage: React.FC = () => {
                     <PausedNotice
                       role={pausedRole}
                       title={outsideHours ? copy.noticeClosedTitle : copy.noticePausedTitle}
-                      message={outsideHours ? closedLine : pausedMessageText}
+                      message={outsideHours ? closedLines : pausedMessageText}
                       backAt={outsideHours ? null : pausedBackAt}
                       phone={outsideHours ? null : shopPhone}
                       backToMenuHref={`/shops/${slug}`}
@@ -757,7 +766,9 @@ const CheckoutPage: React.FC = () => {
                       />
                     )}
                     {quote && quote.paymentMethods.length === 0 && <p className={errorBox}>{copy.noOnlinePayment}</p>}
-                    {quote && !quote.openNow && !hasSlots && !noTimeFits && <p className={errorBox}>{copy.closedNow}</p>}
+                    {quote && !quote.openNow && !hasSlots && !noTimeFits && (
+                      <div className={errorBox}>{closedLines.map((line, i) => <p key={i}>{line}</p>)}</div>
+                    )}
                     {quote && !quote.openNow && hasSlots && <p className={warnBox}>{copy.closedOrderLater}</p>}
                     {quote && quote.openNow && !servedNow && hasSlots && <p className={warnBox}>{copy.servedLaterOnly}</p>}
                     {noTimeFits && (
@@ -1142,7 +1153,9 @@ const CheckoutPage: React.FC = () => {
                   {submitError && <p role="alert" className={errorBox}>{submitError}</p>}
                   {(fatalError || quoteShopClosed) && (
                     <div role="alert" data-testid="checkout-fatal-error" className={`${errorBox} flex flex-col items-start gap-2`}>
-                      <p>{showClosedFatal ? closedLine : copy.noticeOfflineText}</p>
+                      {showClosedFatal
+                        ? closedLines.map((line, i) => <p key={i}>{line}</p>)
+                        : <p>{copy.noticeOfflineText}</p>}
                       {shopPhone && !showClosedFatal && (
                         <a href={telHref(shopPhone)} className="inline-flex items-center gap-2 font-bold underline">
                           <Phone className="h-4 w-4" aria-hidden="true" />

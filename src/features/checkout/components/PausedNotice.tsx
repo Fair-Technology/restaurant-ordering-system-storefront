@@ -8,7 +8,7 @@ interface PausedNoticeProps {
   /** "alert" when the card just interrupted an action (refused quote or Pay), "status" when known on load */
   role: 'status' | 'alert';
   title: string;
-  message: string;
+  message: string | string[];
   backAt: string | null;
   phone: string | null;
   backToMenuHref: string;
@@ -41,7 +41,7 @@ const PausedNotice: React.FC<PausedNoticeProps> = ({ role, title, message, backA
         {title}
       </h2>
       <div className="flex flex-col gap-1.5 text-[15px] leading-relaxed text-[#5c524b]">
-        <p>{message}</p>
+        {Array.isArray(message) ? message.map((line, i) => <p key={i}>{line}</p>) : <p>{message}</p>}
         {backAt && <p>{copy.noticePausedBackAt(backAt)}</p>}
       </div>
       <div className="flex w-full flex-col items-center justify-center gap-3 sm:flex-row">
