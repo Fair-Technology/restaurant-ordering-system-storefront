@@ -1,4 +1,4 @@
-import React, { lazy, Suspense } from 'react';
+import React, { Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import HomePage from './pages/HomePage';
 import ShopView from './features/shop/ShopView';
@@ -10,8 +10,9 @@ import NotFound from './pages/NotFound';
 import { CheckoutPageSkeleton } from './shared/Skeletons';
 import { useDocumentTitle } from './hooks/useDocumentTitle';
 import { useDocumentLanguage } from './hooks/useDocumentLanguage';
+import { lazyWithReload } from './utils/lazyWithReload';
 
-const CheckoutPage = lazy(() => import('./features/checkout/CheckoutPage'));
+const CheckoutPage = lazyWithReload(() => import('./features/checkout/CheckoutPage'), 'checkout-page');
 
 const DocumentTitleSync: React.FC = () => {
   useDocumentTitle();
