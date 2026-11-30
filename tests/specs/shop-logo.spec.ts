@@ -9,7 +9,7 @@ async function mockLogo(page: Page, w: number, h: number) {
   );
 }
 
-async function mockShop(page: Page, name = 'Test Shop') {
+async function mockShop(page: Page, name = 'Test Shop', logoIncludesName = false) {
   await page.route('**/api/shops/slug/test-shop', (route) =>
     route.fulfill({
       status: 200,
@@ -18,7 +18,7 @@ async function mockShop(page: Page, name = 'Test Shop') {
         id: 'shop-t',
         slug: 'test-shop',
         name,
-        branding: { logoUrl: 'https://logo.test/logo.svg' },
+        branding: { logoUrl: 'https://logo.test/logo.svg', logoIncludesName },
       }),
     }),
   );
@@ -140,14 +140,28 @@ test.describe('Shop logo shows whole', () => {
     expect(Math.round(box!.width)).toBe(Math.round(box!.height));
   });
 
-  test('an uploaded logo is bare and replaces the shop name in the nav bar', async ({ page }) => {
+  test('an uploaded logo that includes the name is bare and replaces the shop name in the nav bar', async ({ page }) => {
     await mockLogo(page, 200, 200);
-    await mockShop(page);
+    await mockShop(page, 'Test Shop', true);
     await page.goto('/shops/test-shop');
     const logo = page.locator('header img[alt="Test Shop"]');
     await expect(logo).toBeVisible();
     await expect(page.locator('header').getByText('Test Shop', { exact: true })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Go to Test Shop' })).toBeVisible();
+    await expect(logo).toHaveCSS('box-shadow', 'none');
+    await expect(logo).toHaveCSS('border-top-width', '0px');
+    await expect(logo).toHaveCSS('border-radius', '0px');
+    await expect(logo).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  });
+
+  test('an uploaded logo that does not include the name is bare and the shop name still shows beside it', async ({ page }) => {
+    await mockLogo(page, 200, 200);
+    await mockShop(page, 'Test Shop', false);
+    await page.goto('/shops/test-shop');
+    const logo = page.locator('header img[alt="Test Shop"]');
+    await expect(logo).toBeVisible();
+    await expect(page.locator('header').getByText('Test Shop', { exact: true })).toHaveCount(1);
+    await expect(page.locator('header').getByText('Test Shop', { exact: true })).toBeVisible();
     await expect(logo).toHaveCSS('box-shadow', 'none');
     await expect(logo).toHaveCSS('border-top-width', '0px');
     await expect(logo).toHaveCSS('border-radius', '0px');
