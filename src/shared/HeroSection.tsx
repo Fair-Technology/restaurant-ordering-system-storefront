@@ -29,7 +29,6 @@ const HeroSection: React.FC<HeroSectionProps> = ({ heroImageUrl }) => (
         decoding="async"
         className="h-full w-full object-cover object-center"
       />
-      <div className="absolute inset-0 bg-gradient-to-b from-black/20 via-transparent to-transparent" />
     </div>
   </section>
 );
