@@ -39,7 +39,7 @@ export const SkeletonShopHead: React.FC = () => (
     </div>
     <div className="mx-auto max-w-7xl px-4 sm:px-6">
       <div className="flex flex-wrap items-start gap-x-5 gap-y-3">
-        <div className="-mt-[56px] h-[88px] w-[88px] shrink-0 rounded-full bg-white p-1 shadow-[0_4px_16px_rgba(31,26,23,0.10)] md:-mt-[42px] md:h-28 md:w-28">
+        <div className="-mt-[12px] h-[52px] w-[52px] shrink-0 rounded-full bg-white p-[3px] md:p-1 shadow-[0_4px_16px_rgba(31,26,23,0.10)] md:-mt-[42px] md:h-28 md:w-28">
           <Block className="h-full w-full rounded-full" />
         </div>
         <div className="order-3 flex w-full flex-col gap-2 md:order-none md:w-auto md:flex-1 md:pt-4">
