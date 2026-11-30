@@ -933,6 +933,8 @@ test.describe('Table order in German', () => {
     await mockBackend(page, { language: 'de', modes: ['collection', 'dine_in'] });
     await seedCart(page);
     await page.goto('/shops/test-shop?t=7');
+    // Wait for the menu: the table is remembered once the shop has loaded, so leaving at once races it.
+    await expect(page.getByTestId('menu')).toBeVisible();
     await expect(page.getByRole('img', { name: 'Bestellung für Tisch 7' })).toHaveCount(0);
     await page.goto('/shops/test-shop/checkout');
     await expect(page.getByRole('img', { name: 'Bestellung für Tisch 7' })).toBeVisible();
