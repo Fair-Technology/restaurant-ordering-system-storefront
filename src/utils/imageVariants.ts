@@ -15,7 +15,7 @@ export const imageVariantUrl = (url: string, variant: ImageVariant): string =>
 export const dishImageSrcSet = (url: string): string =>
   `${imageVariantUrl(url, 'thumb')} 400w, ${imageVariantUrl(url, 'card')} 800w, ${url} 1200w`;
 
-/** Shop cover/hero: card (960x320) + canonical (1920x640) fallback. */
+/** Shop cover/hero: card (960x192) + canonical (1920x384) fallback. */
 export const shopCoverSrcSet = (url: string): string =>
   `${imageVariantUrl(url, 'card')} 960w, ${url} 1920w`;
 
