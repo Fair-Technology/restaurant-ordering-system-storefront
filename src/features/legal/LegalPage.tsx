@@ -3,6 +3,7 @@ import React from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ChevronLeft, FileText, Info } from 'lucide-react';
 import NavBar from '../../shared/NavBar';
+import { navShopInfo } from '../../shared/navShopInfo';
 import Footer from '../../shared/Footer';
 import NotFound from '../../pages/NotFound';
 import { useAppSelector } from '../../store/hooks';
@@ -196,7 +197,14 @@ const LegalPage: React.FC = () => {
   return (
     <div className="flex min-h-screen flex-col bg-white text-gray-900" style={brandStyle}>
       <SkipLink />
-      <NavBar shopName={shopName} shopId={slug ?? ''} logoUrl={branding.logoUrl} />
+      <NavBar
+        shopName={shopName}
+        shopId={slug ?? ''}
+        logoUrl={branding.logoUrl}
+        logoIncludesName={branding.logoIncludesName}
+        shopInfo={navShopInfo(shop)}
+        compact={!branding.showHero}
+      />
 
       <section className="border-b border-[#efe7de] bg-[#faf6f1]">
         <div className="mx-auto max-w-7xl px-4 pt-3 sm:px-6 sm:pb-[30px] sm:pt-[22px]">

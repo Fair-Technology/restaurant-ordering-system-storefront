@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { Bike, Check, Clock, Download, Mail, MapPin, Phone, ShieldCheck, ShoppingBag, UtensilsCrossed, X } from 'lucide-react';
 import NavBar from '../../shared/NavBar';
+import { navShopInfo } from '../../shared/navShopInfo';
 import Footer from '../../shared/Footer';
 import TableSignBadge from '../../shared/TableSignBadge';
 import ConfirmModal from '../../shared/ConfirmModal';
@@ -304,14 +305,16 @@ const CustomerOrderPage: React.FC = () => {
   return (
     <div className="flex min-h-screen flex-col bg-[#faf6f1]" style={brandStyle}>
       <SkipLink />
-      <div className="sticky top-0 z-50">
-        <NavBar
-          shopName={order?.shopName ?? shopData?.name ?? 'Online Ordering'}
-          shopId={slug ?? ''}
-          logoUrl={branding.logoUrl}
-          hideCart
-        />
-      </div>
+      <NavBar
+        sticky
+        shopName={order?.shopName ?? shopData?.name ?? 'Online Ordering'}
+        shopId={slug ?? ''}
+        logoUrl={branding.logoUrl}
+        logoIncludesName={branding.logoIncludesName}
+        shopInfo={navShopInfo(shopData)}
+        compact={!branding.showHero}
+        hideCart
+      />
 
       <main id="main-content" className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-5 px-4 pb-14 pt-6 sm:px-6 lg:pt-8">
         {showLoading && (

@@ -10,6 +10,7 @@ import { openState, nextOpening, activeClosure, closedCheckoutLines, type Weekly
 import { Elements } from '@stripe/react-stripe-js';
 import { CheckoutPageSkeleton } from '../../shared/Skeletons';
 import NavBar from '../../shared/NavBar';
+import { navShopInfo } from '../../shared/navShopInfo';
 import Footer from '../../shared/Footer';
 import TableSignBadge from '../../shared/TableSignBadge';
 import NotFound from '../../pages/NotFound';
@@ -569,9 +570,7 @@ const CheckoutPage: React.FC = () => {
     return (
       <div className="flex min-h-screen flex-col bg-[#faf6f1]">
         <SkipLink />
-        <div className="sticky top-0 z-50">
-          <NavBar shopName="Online Ordering" shopId={slug ?? ''} logoUrl={null} />
-        </div>
+        <NavBar sticky shopName="Online Ordering" shopId={slug ?? ''} logoUrl={null} />
         <main id="main-content" className="mx-auto flex w-full max-w-2xl flex-1 items-center justify-center px-4 py-12">
           <div className="flex w-full flex-col items-center gap-4 rounded-[20px] border border-[#efe7de] bg-white p-8 text-center" data-testid="shop-error">
             <h1 className="font-display text-[28px] font-semibold leading-tight text-gray-900">{copy.couldNotLoadShop}</h1>
@@ -595,9 +594,7 @@ const CheckoutPage: React.FC = () => {
     return (
       <div className="flex min-h-screen flex-col bg-[#faf6f1]" style={brandStyle}>
         <SkipLink />
-        <div className="sticky top-0 z-50">
-          <NavBar shopName={shopName} shopId={slug ?? ''} logoUrl={resolvedBranding.logoUrl} />
-        </div>
+        <NavBar sticky shopName={shopName} shopId={slug ?? ''} logoUrl={resolvedBranding.logoUrl} logoIncludesName={resolvedBranding.logoIncludesName} shopInfo={navShopInfo(resolvedShopData)} compact={!resolvedBranding.showHero} />
         <main id="main-content" className="mx-auto flex w-full max-w-2xl flex-1 items-center justify-center px-4 py-12">
           <div className="flex w-full flex-col items-center gap-4 rounded-[20px] border border-[#efe7de] bg-white p-8 text-center" data-testid="shop-offline">
             <h1 className="font-display text-[28px] font-semibold leading-tight text-gray-900">{outsideHours ? copy.noticeClosedTitle : copy.noticeOfflineTitle}</h1>
@@ -620,9 +617,7 @@ const CheckoutPage: React.FC = () => {
     return (
       <div className="flex min-h-screen flex-col bg-[#faf6f1]" style={brandStyle}>
         <SkipLink />
-        <div className="sticky top-0 z-50">
-          <NavBar shopName={shopName} shopId={slug ?? ''} logoUrl={resolvedBranding.logoUrl} />
-        </div>
+        <NavBar sticky shopName={shopName} shopId={slug ?? ''} logoUrl={resolvedBranding.logoUrl} logoIncludesName={resolvedBranding.logoIncludesName} shopInfo={navShopInfo(resolvedShopData)} compact={!resolvedBranding.showHero} />
         <main id="main-content" className="mx-auto flex w-full max-w-2xl flex-1 items-center justify-center px-4 py-12">
           <div className="flex w-full flex-col items-center gap-4 rounded-[20px] border border-[#efe7de] bg-white p-8 text-center" data-testid="empty-basket">
             <h1 className="font-display text-[28px] font-semibold leading-tight text-gray-900">{copy.checkoutTitle}</h1>
@@ -652,9 +647,7 @@ const CheckoutPage: React.FC = () => {
   return (
     <div className={`flex min-h-screen flex-col bg-[#faf6f1] ${step === 'payment' ? 'pb-48' : 'pb-24'} lg:pb-0`} style={brandStyle}>
       <SkipLink />
-      <div className="sticky top-0 z-50">
-        <NavBar shopName={shopName} shopId={slug ?? ''} logoUrl={resolvedBranding.logoUrl} />
-      </div>
+      <NavBar sticky shopName={shopName} shopId={slug ?? ''} logoUrl={resolvedBranding.logoUrl} logoIncludesName={resolvedBranding.logoIncludesName} shopInfo={navShopInfo(resolvedShopData)} compact={!resolvedBranding.showHero} />
 
       <main id="main-content" className="mx-auto w-full max-w-7xl flex-1 px-4 pb-10 pt-5 sm:px-6 lg:pb-16 lg:pt-7">
         {/* Back link, title, steps */}

@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ChevronLeft } from 'lucide-react';
 import NavBar from '../../shared/NavBar';
+import { navShopInfo } from '../../shared/navShopInfo';
 import Footer from '../../shared/Footer';
 import NotFound from '../../pages/NotFound';
 import { useAppSelector } from '../../store/hooks';
@@ -160,6 +161,9 @@ const ContentReportPage: React.FC = () => {
         shopName={shopName}
         shopId={slug ?? ''}
         logoUrl={branding.logoUrl}
+        logoIncludesName={branding.logoIncludesName}
+        shopInfo={navShopInfo(shop)}
+        compact={!branding.showHero}
         hideCart
         fallbackLabel={copy.backToMenu}
       />

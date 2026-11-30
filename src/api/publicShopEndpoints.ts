@@ -13,6 +13,7 @@ export interface PublicShopSummary {
     heroImageUrl: string | null;
     accentColor: string | null;
     showHero: boolean;
+    logoIncludesName?: boolean;
     // Platform default banner; null when the shop has its own cover, the banner is off, or none is set
     defaultHeroImageUrl?: string | null;
     defaultHeroCardImageUrl?: string | null;

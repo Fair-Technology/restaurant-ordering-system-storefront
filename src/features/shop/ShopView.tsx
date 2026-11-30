@@ -8,6 +8,7 @@ import CategoryFilterBar from '../menu/CategoryFilterBar';
 import LanguageSwitcher from '../menu/LanguageSwitcher';
 import MenuList from '../menu/MenuList';
 import Footer from '../../shared/Footer';
+import { navShopInfo } from '../../shared/navShopInfo';
 import {
   useGetShopBySlugQuery,
   useGetShopByIdQuery,
@@ -493,7 +494,7 @@ const ShopView = () => {
     );
   }
 
-  // One switcher element, placed in the nav bar from sm up and in the shop intro on phones
+  // One switcher element, in the nav bar from sm up; phones get the same languages in the menu panel
   const languageSwitcher = (
     <LanguageSwitcher
       languages={offeredLanguages}
@@ -506,18 +507,27 @@ const ShopView = () => {
   return (
     <div className="bg-white min-h-screen" style={brandStyle}>
       <SkipLink />
-      <div className="sticky top-0 z-50">
-        <NavBar
-          shopName={shopName}
-          shopId={slug ?? ''}
-          logoUrl={resolvedBranding.logoUrl}
-          onCheckout={() => navigate(`/shops/${slug}/checkout`)}
-          languageSwitcher={languageSwitcher}
-          cartContext={cartContext}
-        />
-      </div>
+      <NavBar
+        sticky
+        shopName={shopName}
+        shopId={slug ?? ''}
+        logoUrl={resolvedBranding.logoUrl}
+        logoIncludesName={resolvedBranding.logoIncludesName}
+        shopInfo={navShopInfo(resolvedShopData)}
+        compact={!resolvedBranding.showHero}
+        compactHeading
+        onCheckout={() => navigate(`/shops/${slug}/checkout`)}
+        languageSwitcher={languageSwitcher}
+        menuLanguages={{
+          languages: offeredLanguages,
+          current: pickerCurrent(lang, offeredLanguages),
+          onChange: (l) => dispatch(setMenuLanguage(l)),
+        }}
+        cartContext={cartContext}
+      />
       <main id="main-content">
       {resolvedBranding.showHero && <HeroSection heroImageUrl={resolvedBranding.heroImageUrl} />}
+      {resolvedBranding.showHero && (
       <ShopIntro
         name={shopName}
         logoUrl={resolvedBranding.logoUrl}
@@ -525,12 +535,12 @@ const ShopView = () => {
         openingHours={(resolvedShopData as { openingHours?: WeeklyHours } | undefined)?.openingHours}
         timeZone={shopTimeZone}
         overlapsHero={resolvedBranding.showHero}
-        languageSwitcher={languageSwitcher}
         copy={copy}
         offline={isOffline}
         paused={ordersPaused}
         closed={!!closureNow}
       />
+      )}
       {noticeKind && !noticeSeen && (
         <ShopNoticeModal
           kind={noticeKind}

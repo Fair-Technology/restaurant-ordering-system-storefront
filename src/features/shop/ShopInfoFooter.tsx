@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import { Clock, MapPin, Phone } from 'lucide-react';
 import type { OrderCopy } from '../../utils/orderCopy';
 import { hoursLines, routeUrl, telHref, type WeeklyHours } from '../../utils/openingHours';
@@ -35,6 +36,11 @@ const ShopInfoFooter: React.FC<ShopInfoFooterProps> = ({
   onOpenOtherTimes,
   otherTimesOpen,
 }) => {
+  // Arriving with #shop-info (the phone menu's "Opening hours" from another page): scroll to this block
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (hash === '#shop-info') document.getElementById('shop-info')?.scrollIntoView({ behavior: 'smooth' });
+  }, [hash]);
   const route = address ? routeUrl(address) : null;
   const words = { dayShort: copy.infoDayShort, daily: copy.infoDaily, closed: copy.infoClosed, allDay: copy.infoAllDay };
   const hours = openingHours ? hoursLines(openingHours, words) : [];
