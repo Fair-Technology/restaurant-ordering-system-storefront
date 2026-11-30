@@ -1,4 +1,5 @@
 import React from 'react';
+import { COVER_IMAGE } from '../constants/image-shapes';
 
 /*
  * Loading placeholders with the same shapes as the finished pages (top bar, cover, logo badge,
@@ -6,7 +7,9 @@ import React from 'react';
  * content arrives. The shop's logo isn't known yet at this point, so the logo loader can't be used.
  */
 
-const Block: React.FC<{ className: string }> = ({ className }) => <div className={`skeleton ${className}`} />;
+const Block: React.FC<{ className: string; style?: React.CSSProperties }> = ({ className, style }) => (
+  <div className={`skeleton ${className}`} style={style} />
+);
 
 export const SkeletonNavBar: React.FC = () => (
   <header className="border-b border-[#f1ebe4] bg-white">
@@ -20,11 +23,19 @@ export const SkeletonNavBar: React.FC = () => (
   </header>
 );
 
-/** Cover (2:1 on phones, 3:1 from sm), logo badge, name and pills — as in HeroSection + ShopIntro. */
-const SkeletonShopHead: React.FC = () => (
+/** Cover (3:1 on phones, 5:1 from sm), logo badge, name and pills — as in HeroSection + ShopIntro. */
+export const SkeletonShopHead: React.FC = () => (
   <>
     <div className="mx-auto max-w-7xl">
-      <Block className="aspect-[2/1] w-full sm:aspect-[3/1]" />
+      <Block
+        className="aspect-[var(--hero-phone-ratio)] w-full sm:aspect-[var(--hero-ratio)]"
+        style={
+          {
+            '--hero-phone-ratio': COVER_IMAGE.phoneRatio,
+            '--hero-ratio': COVER_IMAGE.ratio,
+          } as React.CSSProperties
+        }
+      />
     </div>
     <div className="mx-auto max-w-7xl px-4 sm:px-6">
       <div className="flex flex-wrap items-start gap-x-5 gap-y-3">

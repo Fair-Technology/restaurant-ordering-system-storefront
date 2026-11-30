@@ -5,10 +5,10 @@ interface HeroSectionProps {
   heroImageUrl: string;
 }
 
-// The banner has one fixed shape: 2:1 on phones (full width), 3:1 from sm up (as wide as the
+// The banner has one fixed shape: 3:1 on phones (full width), 5:1 from sm up (as wide as the
 // menu below, max-w-7xl). The picture fills it with object-fit: cover, centred, so new covers
-// (already 3:1) fit exactly and old, differently shaped covers are cropped neatly. Phones show
-// the centre 2:1 part of a 3:1 cover. The ratios come from constants/image-shapes.ts.
+// (already 5:1) fit exactly and old, differently shaped covers are cropped neatly. Phones show
+// the centre 3:1 part of a 5:1 cover. The ratios come from constants/image-shapes.ts.
 const HeroSection: React.FC<HeroSectionProps> = ({ heroImageUrl }) => (
   <section data-testid="shop-hero" className="relative overflow-hidden">
     <div

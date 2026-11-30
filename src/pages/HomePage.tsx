@@ -1,10 +1,11 @@
 import SkipLink from '../shared/SkipLink';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import { useListPublicShopsQuery, type PublicShopSummary } from '../api/publicShopEndpoints';
 import ShopLogo from '../shared/ShopLogo';
 import PlatformHeader from '../shared/PlatformHeader';
+import { COVER_IMAGE } from '../constants/image-shapes';
 import { shopCoverSrcSet, shopLogoSrcSet } from '../utils/imageVariants';
 import { resolveShopBranding } from '../utils/branding';
 import { openState, activeClosure } from '../utils/openingHours';
@@ -106,7 +107,11 @@ const HomePage = () => {
                   className="group flex items-center gap-3.5 rounded-2xl border border-[#efe7de] bg-white p-3 transition-all sm:flex-col sm:items-stretch sm:gap-0 sm:overflow-hidden sm:rounded-[18px] sm:p-0 sm:hover:-translate-y-0.5 sm:hover:shadow-[0_10px_28px_rgba(31,26,23,0.10)]"
                 >
                   {/* Cover (sm+) */}
-                  <div className="relative hidden aspect-[3/1] overflow-hidden bg-[#f6f1eb] sm:block">
+                  <div
+                    data-testid="shop-card-cover"
+                    className="relative hidden aspect-[var(--card-cover-ratio)] overflow-hidden bg-[#f6f1eb] sm:block"
+                    style={{ '--card-cover-ratio': COVER_IMAGE.ratio } as CSSProperties}
+                  >
                     {branding.showHero && (
                       <img src={branding.heroCardImageUrl} srcSet={shop.branding?.heroImageUrl ? shopCoverSrcSet(branding.heroCardImageUrl) : undefined} sizes="(min-width: 1024px) 420px, (min-width: 640px) 380px, 100vw" alt="" className="absolute inset-0 h-full w-full object-cover" loading="lazy" />
                     )}
