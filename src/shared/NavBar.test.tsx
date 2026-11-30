@@ -39,6 +39,23 @@ describe('NavBar logo/name rule', () => {
   });
 });
 
+describe('NavBar long shop name', () => {
+  const longName = 'A Very Long Shop Name That Would Wrap On Phones';
+  const findName = (c: HTMLElement) =>
+    Array.from(c.querySelectorAll('header span')).find((s) => s.textContent === longName && !s.classList.contains('sr-only'));
+  it('is left-aligned next to the mark', () => {
+    const { container } = renderBar({ shopName: longName });
+    const el = findName(container);
+    expect(el).toBeTruthy();
+    expect(el!.classList.contains('text-left')).toBe(true);
+    expect(el!.classList.contains('line-clamp-2')).toBe(true);
+  });
+  it('renders the full name (clamped by CSS only)', () => {
+    const { container } = renderBar({ shopName: longName });
+    expect(findName(container)?.textContent).toBe(longName);
+  });
+});
+
 describe('NavBar compact bar (banner off)', () => {
   const shopInfo = { address: { street: 'Hauptstr. 1', city: 'Berlin' }, offline: true };
 
