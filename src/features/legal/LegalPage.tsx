@@ -129,7 +129,7 @@ const DocumentBody: React.FC<{ doc: LegalDoc; data: PublicLegalPackDto; copy: Le
           <section key={section.heading} id={`section-${i + 1}`} className="scroll-mt-24">
             <h2 className={h2Class}>{section.heading}</h2>
             {section.paragraphs.map((p, j) => (
-              <p key={j} className="mb-3.5 whitespace-pre-line">
+              <p key={j} className="mb-3.5 whitespace-pre-line [overflow-wrap:anywhere]">
                 {p}
               </p>
             ))}

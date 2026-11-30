@@ -257,6 +257,36 @@ test.describe('Legal pages – layout', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   });
 
+  test('on a phone a long real (non-draft) privacy notice does not scroll sideways', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await mockShop(page);
+    const compound = 'Datenschutzgrundverordnungsauftragsverarbeitungsvertragsunterzeichnungsbestaetigung';
+    const longParagraph =
+      'We process personal data of your customers solely on documented instructions from you, ' +
+      'and we engage sub-processors only under written agreements imposing equivalent data protection obligations. '.repeat(3);
+    await mockLegal(page, {
+      privacyNotice: {
+        templateVersion: '2026-11-30',
+        isDraft: false,
+        sections: [
+          {
+            heading: 'Sub-processors',
+            paragraphs: [
+              longParagraph,
+              'Payments are handled by Stripe, see https://stripe.com/privacy/and/a/very/long/path/that/keeps/going/and/going/without/any/break',
+              `Bitte beachten Sie die ${compound} gemäß Art. 28 DSGVO.`,
+            ],
+          },
+        ],
+      },
+    });
+    await page.goto('/shops/test-shop/legal/privacy');
+    await expect(page.getByText('Draft wording — not yet legally reviewed.')).toHaveCount(0);
+    await expect(page.getByText(compound, { exact: false })).toBeVisible();
+    await expect(page.getByText('https://stripe.com/privacy', { exact: false })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  });
+
   test('an unpublished page offers the restaurant phone number', async ({ page }) => {
     await mockShop(page);
     await mockLegal(page);
