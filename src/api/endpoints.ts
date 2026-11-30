@@ -583,6 +583,17 @@ export type GetShopResultDto = {
     requestedBy: string;
     requestedAt: string;
   } | null;
+  pendingAddressChange: {
+    requestedAddress: {
+      street: string;
+      city: string;
+      state?: string;
+      postcode: string;
+      country: string;
+    };
+    requestedBy: string;
+    requestedAt: string;
+  } | null;
   stripe: {
     connectAccountId: string | null;
     connectOnboardingStatus: ('not_started' | 'pending' | 'complete') | null;
@@ -696,7 +707,7 @@ export type PublicShopBrandingDto = {
   heroImageUrl: string | null;
   accentColor: string | null;
   showHero: boolean;
-  logoIncludesName?: boolean;
+  logoIncludesName: boolean;
 };
 export type PublicShopSummaryDto = {
   id: string;

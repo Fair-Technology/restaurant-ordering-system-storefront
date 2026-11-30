@@ -312,6 +312,54 @@
         }
       }
     },
+    "/legal/platform-terms": {
+      "get": {
+        "description": "Access: anonymous. The platform terms and conditions for restaurants: the current published version, or the version given by `?version=`. `data` is `null` (still 200) when nothing has been published yet; 404 for an unknown version. Never returns the draft.",
+        "operationId": "getPlatformTermsDocument",
+        "tags": [
+          "Legal"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "version",
+            "in": "query",
+            "required": false,
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformTermsDocumentDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
     "/orders": {
       "post": {
         "summary": "Create an order and initiate payment",
@@ -815,6 +863,7 @@
     },
     "/platform/config": {
       "get": {
+        "description": "Platform settings (superadmin). Includes supportEmail (empty when unset).",
         "operationId": "getSystemConfig",
         "tags": [
           "Platform"
@@ -852,6 +901,7 @@
         }
       },
       "patch": {
+        "description": "Update platform settings (superadmin). supportEmail must be a valid email address or empty to clear it; it is stored trimmed and every change is audited.",
         "operationId": "updateSystemConfig",
         "tags": [
           "Platform"
@@ -1399,6 +1449,47 @@
         }
       }
     },
+    "/platform/dashboard/attention": {
+      "get": {
+        "summary": "Cross-shop attention lists for the superadmin Dashboard (platform staff)",
+        "description": "Three lists: restaurants at 80% or more of their monthly accepted-order limit, restaurants with a failed subscription payment (past_due, including after the grace period), and online restaurants whose Stripe card payments are not set up. Deleted restaurants are excluded; unlimited plans never appear in nearOrderLimit.",
+        "operationId": "getDashboardAttention",
+        "tags": [
+          "Platform"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardAttentionDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
     "/platform/legal-identity": {
       "get": {
         "operationId": "getPlatformLegalIdentity",
@@ -1674,6 +1765,177 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RolePermissionsResultDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/platform/support-email": {
+      "get": {
+        "description": "The platform support email shown to restaurant owners and staff. Any signed-in user may read it; storefront guests hold no token. Returns an empty string when unset.",
+        "operationId": "getPlatformSupportEmail",
+        "tags": [
+          "Platform"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetPlatformSupportEmailResultDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/platform/terms": {
+      "get": {
+        "description": "Access: platform operators with write access. The draft, the current published version and every published version.",
+        "operationId": "getPlatformTermsAdmin",
+        "tags": [
+          "Legal"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformTermsAdminDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/platform/terms/draft": {
+      "put": {
+        "description": "Access: platform operators with write access. Saves the draft (`de` required, `en` optional, at most 20,000 characters each, no minimum). Does not change the published version.",
+        "operationId": "savePlatformTermsDraft",
+        "tags": [
+          "Legal"
+        ],
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformTermsAdminDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/platform/terms/publish": {
+      "post": {
+        "description": "Access: platform operators with write access. Publishes the draft as a new immutable version (German text at least 50 characters; English may be empty) and makes it current. No body.",
+        "operationId": "publishPlatformTerms",
+        "tags": [
+          "Legal"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformTermsAdminDto"
                 }
               }
             }
@@ -2726,6 +2988,199 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/UpdateShopResultDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/shops/{shopId}/address-change-request": {
+      "delete": {
+        "summary": "Cancel or reject a pending address change request",
+        "description": "Access: the owner who submitted the request, or a superadmin. Optional body { reason } (max 500 characters) is recorded in the audit log. Clears the pending request; the current address stays as it was.",
+        "operationId": "rejectShopAddressChange",
+        "tags": [
+          "Shops"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "reason",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RejectShopAddressChangeResultDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "post": {
+        "summary": "Request a change to a locked shop address",
+        "description": "Access: owner (manage_shop). For a shop whose address is already locked (complete); an unlocked address is edited directly via PATCH /shops/{shopId} (409 SHOP_ADDRESS_NOT_LOCKED). One pending request per shop (409 SHOP_ADDRESS_CHANGE_PENDING). The country cannot change (400 SHOP_ADDRESS_COUNTRY_LOCKED). The current address stays live until a superadmin approves.",
+        "operationId": "requestShopAddressChange",
+        "tags": [
+          "Shops"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "street": {
+                    "type": "string"
+                  },
+                  "city": {
+                    "type": "string"
+                  },
+                  "state": {
+                    "type": "string"
+                  },
+                  "postcode": {
+                    "type": "string"
+                  },
+                  "country": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "street",
+                  "city",
+                  "postcode",
+                  "country"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestShopAddressChangeResultDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/shops/{shopId}/address-change-request/approve": {
+      "post": {
+        "summary": "Approve a pending address change request",
+        "description": "Access: superadmin only. Replaces the shop address with the requested one and clears the request. Issued invoices are not affected.",
+        "operationId": "approveShopAddressChange",
+        "tags": [
+          "Shops"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApproveShopAddressChangeResultDto"
                 }
               }
             }
@@ -4613,6 +5068,56 @@
         }
       }
     },
+    "/shops/{shopId}/legal/privacy-notice-preview": {
+      "get": {
+        "description": "Access: the restaurant's owner or staff with the `manage_shop` permission; platform operators may also read. The full generated privacy notice in both languages, for the owner to read before agreeing (the public page hides it until the owner has agreed, unless the shop is already live). `available` is false until the Impressum and the platform operator details are complete.",
+        "operationId": "getShopPrivacyNoticePreview",
+        "tags": [
+          "Legal"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopPrivacyNoticePreviewDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
     "/shops/{shopId}/logo": {
       "delete": {
         "summary": "Remove shop logo",
@@ -6427,6 +6932,143 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/OrderDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/shops/{shopId}/platform-terms-acceptance": {
+      "post": {
+        "description": "Access: the restaurant's owner only. Accepts the current published platform terms; `version` must equal the current version.",
+        "operationId": "acceptPlatformTerms",
+        "tags": [
+          "Legal"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "version"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopLegalSettingsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/shops/{shopId}/privacy-notice-acceptance": {
+      "post": {
+        "operationId": "acceptPrivacyNotice",
+        "tags": [
+          "Legal"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "version"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopLegalSettingsDto"
                 }
               }
             }
@@ -9004,6 +9646,9 @@
           "entityName": {
             "type": "string"
           },
+          "entityDeleted": {
+            "type": "boolean"
+          },
           "changes": {
             "type": "array",
             "items": {
@@ -9655,6 +10300,12 @@
           },
           "decidedAt": {
             "type": "string"
+          },
+          "decidedByLabel": {
+            "type": "string"
+          },
+          "decidedByDeleted": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -9777,6 +10428,54 @@
         ]
       },
       "DpaAcceptance": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string"
+          },
+          "acceptedAt": {
+            "type": "string"
+          },
+          "acceptedByUserId": {
+            "type": "string"
+          },
+          "shopNameAtAcceptance": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "acceptedAt",
+          "acceptedByUserId",
+          "shopNameAtAcceptance"
+        ],
+        "additionalProperties": false
+      },
+      "PrivacyNoticeAcceptance": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string"
+          },
+          "acceptedAt": {
+            "type": "string"
+          },
+          "acceptedByUserId": {
+            "type": "string"
+          },
+          "shopNameAtAcceptance": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "acceptedAt",
+          "acceptedByUserId",
+          "shopNameAtAcceptance"
+        ],
+        "additionalProperties": false
+      },
+      "PlatformTermsAcceptance": {
         "type": "object",
         "properties": {
           "version": {
@@ -11318,6 +12017,43 @@
         ],
         "additionalProperties": false
       },
+      "PlatformTermsVersionDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string"
+          },
+          "text": {
+            "type": "object",
+            "properties": {
+              "de": {
+                "type": "string"
+              },
+              "en": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "de",
+              "en"
+            ],
+            "additionalProperties": false
+          },
+          "publishedAt": {
+            "type": "string"
+          },
+          "publishedBy": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "text",
+          "publishedAt",
+          "publishedBy"
+        ],
+        "additionalProperties": false
+      },
       "LegalLanguage": {
         "$ref": "#/components/schemas/MenuLanguage"
       },
@@ -12675,6 +13411,93 @@
         ],
         "additionalProperties": false
       },
+      "NearOrderLimitRowDto": {
+        "type": "object",
+        "properties": {
+          "shopId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "acceptedOrderCount": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          },
+          "warningLevel": {
+            "type": "number",
+            "enum": [
+              80,
+              90,
+              95,
+              100
+            ]
+          }
+        },
+        "required": [
+          "shopId",
+          "name",
+          "acceptedOrderCount",
+          "limit",
+          "warningLevel"
+        ],
+        "additionalProperties": false
+      },
+      "PaymentFailedRowDto": {
+        "type": "object",
+        "properties": {
+          "shopId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "daysLeft": {
+            "type": "number"
+          },
+          "graceEndsAt": {
+            "type": "string"
+          },
+          "droppedForNonPayment": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "shopId",
+          "name",
+          "daysLeft",
+          "graceEndsAt",
+          "droppedForNonPayment"
+        ],
+        "additionalProperties": false
+      },
+      "CardPaymentsNotReadyRowDto": {
+        "type": "object",
+        "properties": {
+          "shopId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "connectOnboardingStatus": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "not_started",
+              "pending"
+            ]
+          }
+        },
+        "required": [
+          "shopId",
+          "name",
+          "connectOnboardingStatus"
+        ],
+        "additionalProperties": false
+      },
       "ProductDto": {
         "type": "object",
         "properties": {
@@ -13403,6 +14226,9 @@
           },
           "showHero": {
             "type": "boolean"
+          },
+          "logoIncludesName": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -13714,11 +14540,68 @@
               },
               "requestedAt": {
                 "type": "string"
+              },
+              "requestedByLabel": {
+                "type": "string"
+              },
+              "requestedByDeleted": {
+                "type": "boolean"
               }
             },
             "required": [
               "requestedName",
               "requestedSlug",
+              "requestedBy",
+              "requestedAt"
+            ],
+            "additionalProperties": false,
+            "nullable": true
+          },
+          "pendingAddressChange": {
+            "type": "object",
+            "properties": {
+              "requestedAddress": {
+                "type": "object",
+                "properties": {
+                  "street": {
+                    "type": "string"
+                  },
+                  "city": {
+                    "type": "string"
+                  },
+                  "state": {
+                    "type": "string"
+                  },
+                  "postcode": {
+                    "type": "string"
+                  },
+                  "country": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "street",
+                  "city",
+                  "postcode",
+                  "country"
+                ],
+                "additionalProperties": false
+              },
+              "requestedBy": {
+                "type": "string"
+              },
+              "requestedAt": {
+                "type": "string"
+              },
+              "requestedByLabel": {
+                "type": "string"
+              },
+              "requestedByDeleted": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "requestedAddress",
               "requestedBy",
               "requestedAt"
             ],
@@ -13754,6 +14637,7 @@
           "closures",
           "branding",
           "pendingNameChange",
+          "pendingAddressChange",
           "createdAt",
           "updatedAt"
         ],
@@ -14027,6 +14911,9 @@
           },
           "showHero": {
             "type": "boolean"
+          },
+          "logoIncludesName": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -14034,6 +14921,7 @@
           "defaultHeroCardImageUrl",
           "defaultHeroImageUrl",
           "heroImageUrl",
+          "logoIncludesName",
           "logoUrl",
           "showHero"
         ],
@@ -14882,7 +15770,20 @@
           "actorLabels": {
             "type": "object",
             "additionalProperties": {
-              "type": "string"
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "deleted": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "label",
+                "deleted"
+              ],
+              "additionalProperties": false
             }
           },
           "actors": {
@@ -14895,11 +15796,15 @@
                 },
                 "label": {
                   "type": "string"
+                },
+                "deleted": {
+                  "type": "boolean"
                 }
               },
               "required": [
                 "key",
-                "label"
+                "label",
+                "deleted"
               ],
               "additionalProperties": false
             }
@@ -15720,6 +16625,9 @@
               },
               "privacyNotice": {
                 "type": "boolean"
+              },
+              "platformTermsAccepted": {
+                "type": "boolean"
               }
             },
             "required": [
@@ -15727,7 +16635,8 @@
               "impressum",
               "terms",
               "withdrawal",
-              "privacyNotice"
+              "privacyNotice",
+              "platformTermsAccepted"
             ],
             "additionalProperties": false
           },
@@ -15752,6 +16661,53 @@
             "required": [
               "currentVersion",
               "currentIsDraft",
+              "accepted"
+            ],
+            "additionalProperties": false
+          },
+          "privacyNotice": {
+            "type": "object",
+            "properties": {
+              "currentVersion": {
+                "type": "string"
+              },
+              "currentIsDraft": {
+                "type": "boolean"
+              },
+              "accepted": {
+                "nullable": true,
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/PrivacyNoticeAcceptance"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "currentVersion",
+              "currentIsDraft",
+              "accepted"
+            ],
+            "additionalProperties": false
+          },
+          "platformTerms": {
+            "type": "object",
+            "properties": {
+              "currentVersion": {
+                "type": "string",
+                "nullable": true
+              },
+              "accepted": {
+                "nullable": true,
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/PlatformTermsAcceptance"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "currentVersion",
               "accepted"
             ],
             "additionalProperties": false
@@ -15782,6 +16738,8 @@
           "missingImpressumFields",
           "completeness",
           "dpa",
+          "privacyNotice",
+          "platformTerms",
           "platformIdentityComplete",
           "callerIsOwner",
           "taxNumber",
@@ -16233,6 +17191,65 @@
         ],
         "additionalProperties": false
       },
+      "PlatformTermsAdminDto": {
+        "type": "object",
+        "properties": {
+          "draft": {
+            "type": "object",
+            "properties": {
+              "de": {
+                "type": "string"
+              },
+              "en": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "de",
+              "en"
+            ],
+            "additionalProperties": false
+          },
+          "current": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlatformTermsVersionDto"
+              }
+            ]
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlatformTermsVersionDto"
+            }
+          },
+          "updatedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "updatedBy": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "draft",
+          "current",
+          "history",
+          "updatedAt",
+          "updatedBy"
+        ],
+        "additionalProperties": false
+      },
+      "PlatformTermsDocumentDto": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/PlatformTermsVersionDto"
+          }
+        ],
+        "nullable": true
+      },
       "PublicLegalPackDto": {
         "type": "object",
         "properties": {
@@ -16409,6 +17426,49 @@
           "isDraft",
           "publishedAt",
           "title",
+          "sections"
+        ],
+        "additionalProperties": false
+      },
+      "ShopPrivacyNoticePreviewDto": {
+        "type": "object",
+        "properties": {
+          "templateVersion": {
+            "type": "string"
+          },
+          "isDraft": {
+            "type": "boolean"
+          },
+          "available": {
+            "type": "boolean"
+          },
+          "sections": {
+            "type": "object",
+            "properties": {
+              "de": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/LegalSection"
+                }
+              },
+              "en": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/LegalSection"
+                }
+              }
+            },
+            "required": [
+              "de",
+              "en"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "templateVersion",
+          "isDraft",
+          "available",
           "sections"
         ],
         "additionalProperties": false
@@ -17891,6 +18951,47 @@
         ],
         "additionalProperties": false
       },
+      "DashboardAttentionDto": {
+        "type": "object",
+        "properties": {
+          "nearOrderLimit": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NearOrderLimitRowDto"
+            }
+          },
+          "paymentFailed": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentFailedRowDto"
+            }
+          },
+          "cardPaymentsNotReady": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CardPaymentsNotReadyRowDto"
+            }
+          }
+        },
+        "required": [
+          "nearOrderLimit",
+          "paymentFailed",
+          "cardPaymentsNotReady"
+        ],
+        "additionalProperties": false
+      },
+      "GetPlatformSupportEmailResultDto": {
+        "type": "object",
+        "properties": {
+          "supportEmail": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "supportEmail"
+        ],
+        "additionalProperties": false
+      },
       "AddProductImageResultDto": {
         "type": "object",
         "additionalProperties": false,
@@ -19077,6 +20178,56 @@
         ],
         "additionalProperties": false
       },
+      "ApproveShopAddressChangeResultDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "address": {
+            "type": "object",
+            "properties": {
+              "street": {
+                "type": "string"
+              },
+              "city": {
+                "type": "string"
+              },
+              "state": {
+                "type": "string"
+              },
+              "postcode": {
+                "type": "string"
+              },
+              "country": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "address",
+          "updatedAt"
+        ],
+        "additionalProperties": false
+      },
+      "ApproveShopAddressChangeRequestDto": {
+        "type": "object",
+        "properties": {
+          "shopId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "shopId"
+        ],
+        "additionalProperties": false
+      },
       "ApproveShopNameChangeResultDto": {
         "type": "object",
         "properties": {
@@ -19383,6 +20534,9 @@
             "$ref": "#/components/schemas/MenuLanguage"
           },
           "acceptDpaVersion": {
+            "type": "string"
+          },
+          "acceptPlatformTermsVersion": {
             "type": "string"
           }
         },
@@ -19913,6 +21067,9 @@
               },
               "showHero": {
                 "type": "boolean"
+              },
+              "logoIncludesName": {
+                "type": "boolean"
               }
             },
             "required": [
@@ -19943,6 +21100,51 @@
             "required": [
               "requestedName",
               "requestedSlug",
+              "requestedBy",
+              "requestedAt"
+            ],
+            "additionalProperties": false,
+            "nullable": true
+          },
+          "pendingAddressChange": {
+            "type": "object",
+            "properties": {
+              "requestedAddress": {
+                "type": "object",
+                "properties": {
+                  "street": {
+                    "type": "string"
+                  },
+                  "city": {
+                    "type": "string"
+                  },
+                  "state": {
+                    "type": "string"
+                  },
+                  "postcode": {
+                    "type": "string"
+                  },
+                  "country": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "street",
+                  "city",
+                  "postcode",
+                  "country"
+                ],
+                "additionalProperties": false
+              },
+              "requestedBy": {
+                "type": "string"
+              },
+              "requestedAt": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "requestedAddress",
               "requestedBy",
               "requestedAt"
             ],
@@ -20011,6 +21213,7 @@
           "menuLanguages",
           "branding",
           "pendingNameChange",
+          "pendingAddressChange",
           "stripe",
           "orderSettings",
           "scheduleHorizonDays",
@@ -20302,6 +21505,9 @@
               },
               "showHero": {
                 "type": "boolean"
+              },
+              "logoIncludesName": {
+                "type": "boolean"
               }
             },
             "required": [
@@ -20430,6 +21636,37 @@
         "type": "object",
         "properties": {
           "shopId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "shopId"
+        ],
+        "additionalProperties": false
+      },
+      "RejectShopAddressChangeResultDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "updatedAt"
+        ],
+        "additionalProperties": false
+      },
+      "RejectShopAddressChangeRequestDto": {
+        "type": "object",
+        "properties": {
+          "shopId": {
+            "type": "string"
+          },
+          "reason": {
             "type": "string"
           }
         },
@@ -20609,6 +21846,100 @@
         },
         "required": [
           "shopId"
+        ],
+        "additionalProperties": false
+      },
+      "RequestShopAddressChangeResultDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "pendingAddressChange": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "requestedAddress": {
+                "type": "object",
+                "properties": {
+                  "street": {
+                    "type": "string"
+                  },
+                  "city": {
+                    "type": "string"
+                  },
+                  "state": {
+                    "type": "string"
+                  },
+                  "postcode": {
+                    "type": "string"
+                  },
+                  "country": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "street",
+                  "city",
+                  "postcode",
+                  "country"
+                ],
+                "additionalProperties": false
+              },
+              "requestedBy": {
+                "type": "string"
+              },
+              "requestedAt": {
+                "type": "string"
+              },
+              "requestedByLabel": {
+                "type": "string"
+              },
+              "requestedByDeleted": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "requestedAddress",
+              "requestedAt",
+              "requestedBy"
+            ],
+            "nullable": true
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      },
+      "RequestShopAddressChangeRequestDto": {
+        "type": "object",
+        "properties": {
+          "shopId": {
+            "type": "string"
+          },
+          "street": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "postcode": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "shopId",
+          "street",
+          "city",
+          "postcode",
+          "country"
         ],
         "additionalProperties": false
       },
@@ -21095,12 +22426,35 @@
           },
           "activeCount": {
             "type": "number"
+          },
+          "rolePermissions": {
+            "type": "object",
+            "properties": {
+              "manager": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ShopPermission"
+                }
+              },
+              "staff": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ShopPermission"
+                }
+              }
+            },
+            "required": [
+              "manager",
+              "staff"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [
           "staff",
           "limit",
-          "activeCount"
+          "activeCount",
+          "rolePermissions"
         ],
         "additionalProperties": false
       },
@@ -21583,6 +22937,9 @@
           "auditLogRetentionDays": {
             "type": "number"
           },
+          "supportEmail": {
+            "type": "string"
+          },
           "emailTransportConfigured": {
             "type": "boolean"
           }
@@ -21592,6 +22949,7 @@
           "emailEnabled",
           "scheduleHorizonDays",
           "auditLogRetentionDays",
+          "supportEmail",
           "emailTransportConfigured"
         ],
         "additionalProperties": false
@@ -21644,13 +23002,17 @@
           },
           "auditLogRetentionDays": {
             "type": "number"
+          },
+          "supportEmail": {
+            "type": "string"
           }
         },
         "required": [
           "maxShopsDefault",
           "emailEnabled",
           "scheduleHorizonDays",
-          "auditLogRetentionDays"
+          "auditLogRetentionDays",
+          "supportEmail"
         ],
         "additionalProperties": false
       },
@@ -21668,6 +23030,9 @@
           },
           "auditLogRetentionDays": {
             "type": "number"
+          },
+          "supportEmail": {
+            "type": "string"
           }
         },
         "additionalProperties": false
