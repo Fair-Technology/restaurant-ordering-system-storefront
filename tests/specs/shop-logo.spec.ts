@@ -66,14 +66,14 @@ test.describe('Shop logo shows whole', () => {
     expect((await navBox(page))?.height).toBe(48);
   });
 
-  test('a very wide logo is capped at 320px on desktop, 200px on a phone (nav bar)', async ({ page }) => {
+  test('a very wide logo is capped at 320px on desktop, 72px on a phone (nav bar)', async ({ page }) => {
     await mockLogo(page, 3000, 300);
     await mockShop(page);
     await page.goto('/shops/test-shop');
     await expect.poll(async () => (await navBox(page))?.width).toBe(320);
     expect((await navBox(page))?.height).toBe(48);
     await page.setViewportSize({ width: 390, height: 800 });
-    await expect.poll(async () => (await navBox(page))?.width).toBe(200);
+    await expect.poll(async () => (await navBox(page))?.width).toBe(72);
     expect((await navBox(page))?.height).toBe(40);
   });
 
@@ -110,7 +110,7 @@ test.describe('Shop logo shows whole', () => {
     await mockLogo(page, 1000, 100);
     await mockShop(page, 'A Rather Long Restaurant Name');
     await page.goto('/shops/test-shop');
-    await expect.poll(async () => (await navBox(page))?.width).toBe(200);
+    await expect.poll(async () => (await navBox(page))?.width).toBe(72);
     const cart = await page.getByRole('button', { name: 'Cart' }).boundingBox();
     expect(cart!.x + cart!.width).toBeLessThanOrEqual(390);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);

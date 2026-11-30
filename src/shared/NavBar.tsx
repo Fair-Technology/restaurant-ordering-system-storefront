@@ -158,7 +158,11 @@ const NavBar: React.FC<NavBarProps> = ({
   );
   // The name is the page's <h1> in the compact bar; a logo that carries the name hides it visually only
   const NameTag = compact && compactHeading ? 'h1' : 'span';
-  const nameClass = `truncate font-bold text-xl text-gray-900 ${showName ? '' : 'sr-only'}`;
+  const nameClass = `min-w-0 font-bold text-gray-900 ${
+    showName
+      ? 'line-clamp-2 break-words text-sm leading-tight sm:line-clamp-1 sm:truncate sm:text-xl sm:leading-normal'
+      : 'sr-only'
+  }`;
 
   return (
     <>
@@ -177,8 +181,8 @@ const NavBar: React.FC<NavBarProps> = ({
                   name={shopName}
                   logoUrl={logoUrl}
                   className="h-8 w-8 rounded-sm ring-2 ring-[var(--brand-accent)]"
-                  logoClassName="h-10 w-10 md:h-12 md:w-12 max-h-[var(--logo-h)] max-w-[var(--logo-w)]"
-                  wideClassName="h-10 md:h-12 w-auto max-h-[var(--logo-h)] max-w-[min(var(--logo-w),200px)] md:max-w-[min(var(--logo-w),320px)]"
+                  logoClassName="h-10 w-10 shrink-0 md:h-12 md:w-12 max-h-[var(--logo-h)] max-w-[var(--logo-w)]"
+                  wideClassName="h-10 md:h-12 w-auto max-h-[var(--logo-h)] max-w-[min(var(--logo-w),72px)] md:max-w-[min(var(--logo-w),320px)]"
                   textClassName="text-xs"
                 />
                 {(showName || (compact && compactHeading)) && <NameTag className={nameClass}>{shopName}</NameTag>}
