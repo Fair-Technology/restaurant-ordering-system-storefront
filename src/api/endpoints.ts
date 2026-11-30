@@ -575,6 +575,7 @@ export type GetShopResultDto = {
     heroImageUrl: string | null;
     accentColor: string | null;
     showHero?: boolean;
+    logoIncludesName?: boolean;
   } | null;
   pendingNameChange: {
     requestedName: string;
@@ -695,6 +696,7 @@ export type PublicShopBrandingDto = {
   heroImageUrl: string | null;
   accentColor: string | null;
   showHero: boolean;
+  logoIncludesName?: boolean;
 };
 export type PublicShopSummaryDto = {
   id: string;
@@ -813,6 +815,7 @@ export type GetShopBySlugResultDto = {
     heroImageUrl: string | null;
     accentColor: string | null;
     showHero?: boolean;
+    logoIncludesName?: boolean;
   } | null;
   countryCode: string;
   fulfilment: {

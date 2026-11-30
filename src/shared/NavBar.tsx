@@ -7,7 +7,10 @@ import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { loadCart, selectCartCount } from '../store/slices/cartSlice';
 import CartDropdown, { type CartContext } from './CartDropdown';
 import { OPEN_CART_EVENT } from '../constants/cart';
-import ShopLogo from './ShopLogo';
+import ShopLogo, { showsShopName } from './ShopLogo';
+import NavMenu, { type NavMenuLanguages } from './NavMenu';
+import type { NavShopInfo } from './navShopInfo';
+import ShopStatusBadge from '../features/shop/ShopStatusBadge';
 import { orderCopy } from '../utils/orderCopy';
 import { siteCopy } from '../utils/siteCopy';
 import { useActiveOrderBadge } from '../hooks/useActiveOrderBadge';
@@ -20,8 +23,20 @@ interface NavBarProps {
   shopName: string;
   shopId: string;
   logoUrl: string | null;
+  /** The logo already contains the shop's name: show the logo alone (the name stays for screen readers) */
+  logoIncludesName?: boolean;
+  /** Address and status for the compact bar, and what the phone menu links to */
+  shopInfo?: NavShopInfo;
+  /** Banner off: the bar also carries the address and the open/closed badge (a thin second line on phones) */
+  compact?: boolean;
+  /** Compact bar only: render the shop name as the page's <h1> */
+  compactHeading?: boolean;
+  /** Languages for the phone menu, the same list the desktop switcher offers */
+  menuLanguages?: NavMenuLanguages;
+  /** Stick to the top of the page while scrolling (the bar only; the phone address line scrolls away) */
+  sticky?: boolean;
   onCheckout?: () => void;
-  /** Shown from sm up, left of the cart (phones show it in the shop intro instead) */
+  /** Shown from sm up, left of the cart (phones have it in the menu panel instead) */
   languageSwitcher?: React.ReactNode;
   /** Pages after ordering (the order status page) have no use for the cart */
   hideCart?: boolean;
@@ -35,6 +50,12 @@ const NavBar: React.FC<NavBarProps> = ({
   shopName,
   shopId,
   logoUrl,
+  logoIncludesName,
+  shopInfo,
+  compact = false,
+  compactHeading = false,
+  menuLanguages,
+  sticky = false,
   onCheckout,
   languageSwitcher,
   hideCart = false,
@@ -123,12 +144,30 @@ const NavBar: React.FC<NavBarProps> = ({
     };
   }, [isCartOpen]);
 
+  const showName = showsShopName(logoUrl, logoIncludesName);
+  const place = [shopInfo?.address?.street, shopInfo?.address?.city].map((p) => p?.trim()).filter(Boolean).join(', ');
+  const badge = (
+    <ShopStatusBadge
+      copy={copy}
+      openingHours={shopInfo?.openingHours}
+      timeZone={shopInfo?.timeZone}
+      offline={shopInfo?.offline}
+      paused={shopInfo?.paused}
+      closed={shopInfo?.closed}
+    />
+  );
+  // The name is the page's <h1> in the compact bar; a logo that carries the name hides it visually only
+  const NameTag = compact && compactHeading ? 'h1' : 'span';
+  const nameClass = `truncate font-bold text-xl text-gray-900 ${showName ? '' : 'sr-only'}`;
+
   return (
     <>
+      <div className={sticky ? 'sticky top-0 z-50' : undefined}>
       <header className="bg-white border-b border-[#f1ebe4]">
         <div className="max-w-7xl mx-auto px-6 flex justify-between items-center gap-3 h-16 overflow-hidden">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
           <button
-            className="flex min-w-0 flex-1 items-center justify-start gap-2 hover:opacity-80 transition-opacity"
+            className="flex min-w-0 shrink items-center justify-start gap-2 hover:opacity-80 transition-opacity"
             onClick={() => navigate(`/shops/${shopId}`)}
             aria-label={hasIdentity ? siteCopy(pageLang).goToShop(shopName) : homeLabel}
           >
@@ -142,16 +181,26 @@ const NavBar: React.FC<NavBarProps> = ({
                   wideClassName="h-10 md:h-12 w-auto max-h-[var(--logo-h)] max-w-[min(var(--logo-w),200px)] md:max-w-[min(var(--logo-w),320px)]"
                   textClassName="text-xs"
                 />
-                {!logoUrl && (
-                  <span className="truncate font-bold text-xl text-gray-900">
-                    {shopName}
-                  </span>
-                )}
+                {(showName || (compact && compactHeading)) && <NameTag className={nameClass}>{shopName}</NameTag>}
               </>
             ) : (
               <span className="truncate font-bold text-xl text-gray-900">{homeLabel}</span>
             )}
           </button>
+          {compact && (
+            <>
+              {place && <span className="hidden h-6 w-px shrink-0 bg-[#e3d9ce] md:block" aria-hidden="true" />}
+              {place && (
+                <span className="hidden min-w-0 truncate text-[15px] text-[#5c524b] md:block" data-testid="compact-address">
+                  {place}
+                </span>
+              )}
+              <div className="hidden shrink-0 text-sm md:flex" data-testid="compact-status">
+                {badge}
+              </div>
+            </>
+          )}
+          </div>
 
           <div className="flex shrink-0 items-center gap-3 relative">
             {languageSwitcher && <div className="hidden sm:block">{languageSwitcher}</div>}
@@ -191,6 +240,14 @@ const NavBar: React.FC<NavBarProps> = ({
               </span>
             </button>
             )}
+            <NavMenu
+              slug={shopId}
+              shopName={shopName}
+              pageLang={pageLang}
+              language={menuLanguages}
+              address={shopInfo?.address}
+              hasHours={!!shopInfo?.openingHours && Object.values(shopInfo.openingHours).some((d) => d && d.length > 0)}
+            />
 
             {/* Render dropdown via portal anchored below the cart button */}
             {isCartOpen &&
@@ -214,6 +271,18 @@ const NavBar: React.FC<NavBarProps> = ({
           </div>
         </div>
       </header>
+      </div>
+      {compact && (
+        <div
+          className="border-b border-[#f1ebe4] bg-white md:hidden"
+          data-testid="compact-info-line"
+        >
+          <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2 sm:px-6">
+            <span className="min-w-0 flex-1 truncate text-[13px] text-[#5c524b]">{place}</span>
+            <div className="flex shrink-0 text-[13px]">{badge}</div>
+          </div>
+        </div>
+      )}
     </>
   );
 };

@@ -6,6 +6,11 @@ import { DEFAULT_ACCENT } from '../utils/branding';
 export const shopInitials = (name: string): string =>
   (name.match(/\p{L}|\p{N}/gu) ?? []).slice(0, 2).join('').toUpperCase();
 
+// Header rule: a logo that already contains the shop's name stands alone; otherwise (no logo, or a
+// logo without the name) the name is shown as text next to the logo or the initials badge.
+export const showsShopName = (logoUrl: string | null | undefined, logoIncludesName: boolean | undefined): boolean =>
+  !logoUrl || !logoIncludesName;
+
 interface ShopLogoProps {
   name: string;
   logoUrl: string | null;

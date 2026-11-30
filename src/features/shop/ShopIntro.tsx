@@ -1,6 +1,7 @@
 import React from 'react';
 import type { OrderCopy } from '../../utils/orderCopy';
-import { openState, type WeeklyHours } from '../../utils/openingHours';
+import type { WeeklyHours } from '../../utils/openingHours';
+import ShopStatusBadge from './ShopStatusBadge';
 import { shopInitials } from '../../shared/ShopLogo';
 
 interface ShopIntroProps {
@@ -11,8 +12,6 @@ interface ShopIntroProps {
   timeZone?: string;
   /** True when the cover banner is shown above: the logo badge then overlaps its bottom edge */
   overlapsHero: boolean;
-  /** Shown here on phones only; from sm up the switcher lives in the nav bar */
-  languageSwitcher?: React.ReactNode;
   copy: OrderCopy;
   /** Offline shops never read as open, whatever their opening hours say */
   offline?: boolean;
@@ -33,14 +32,12 @@ const ShopIntro: React.FC<ShopIntroProps> = ({
   openingHours,
   timeZone,
   overlapsHero,
-  languageSwitcher,
   copy,
   offline,
   paused,
   closed,
 }) => {
   const place = [address?.street, address?.city].map((p) => p?.trim()).filter(Boolean).join(', ');
-  const status = openingHours ? openState(openingHours, new Date(), timeZone) : null;
 
   return (
     <section className="bg-white" data-testid="shop-intro">
@@ -71,9 +68,6 @@ const ShopIntro: React.FC<ShopIntroProps> = ({
             {place && <p className="mt-0.5 truncate text-[15px] text-[#5c524b]">{place}</p>}
           </div>
 
-          {/* Phones only: the language switcher top right, beside the badge */}
-          {languageSwitcher && <div className="ml-auto sm:hidden">{languageSwitcher}</div>}
-
           {/* Status pill: under the name on phones and
               tablets (so a long address keeps its room), on the right beside the name from lg */}
           <div
@@ -81,35 +75,7 @@ const ShopIntro: React.FC<ShopIntroProps> = ({
               overlapsHero ? 'lg:self-start lg:pt-6' : ''
             }`}
           >
-            {offline ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-3 py-1 font-semibold text-gray-700">
-                <span className="h-2 w-2 rounded-full bg-gray-400" aria-hidden="true" />
-                {copy.introOffline}
-              </span>
-            ) : paused ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#fdeceb] px-3 py-1 font-semibold text-[#b42318]">
-                <span className="h-2 w-2 rounded-full bg-[#b42318]" aria-hidden="true" />
-                {copy.introPaused}
-              </span>
-            ) : closed ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-3 py-1 font-semibold text-gray-700">
-                <span className="h-2 w-2 rounded-full bg-gray-400" aria-hidden="true" />
-                {copy.introClosedNow}
-              </span>
-            ) : (
-              status &&
-              (status.open ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#e6f3ea] px-3 py-1 font-semibold text-[#1d5a32]">
-                  <span className="h-2 w-2 rounded-full bg-[#2f8a4c]" aria-hidden="true" />
-                  {status.until ? copy.introOpenUntil(status.until) : copy.introOpen}
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-3 py-1 font-semibold text-gray-700">
-                  <span className="h-2 w-2 rounded-full bg-gray-400" aria-hidden="true" />
-                  {copy.introClosedNow}
-                </span>
-              ))
-            )}
+            <ShopStatusBadge copy={copy} openingHours={openingHours} timeZone={timeZone} offline={offline} paused={paused} closed={closed} />
           </div>
         </div>
         <div className="pb-5" />

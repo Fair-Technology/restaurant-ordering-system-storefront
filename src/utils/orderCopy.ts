@@ -124,6 +124,12 @@ export interface OrderCopy {
   introClosedNow: string;
   introOffline: string;
   introPaused: string;
+  menuOpen: string;
+  menuClose: string;
+  menuTitle: string;
+  menuLanguage: string;
+  menuRestaurant: string;
+  menuLegal: string;
   cartLabel: string;
   viewCart: string;
   yourOrderPill: string;
@@ -484,6 +490,12 @@ const en: OrderCopy = {
   introClosedNow: 'Closed right now',
   introOffline: 'Offline',
   introPaused: 'Ordering paused',
+  menuOpen: "Open menu",
+  menuClose: "Close menu",
+  menuTitle: "Menu",
+  menuLanguage: "Language",
+  menuRestaurant: "Restaurant",
+  menuLegal: "Legal",
   cartLabel: 'Cart',
   viewCart: 'View cart',
   yourOrderPill: 'Your order · View',
@@ -852,6 +864,12 @@ const de: OrderCopy = {
   introClosedNow: 'Gerade geschlossen',
   introOffline: 'Offline',
   introPaused: 'Bestellungen pausiert',
+  menuOpen: "Menü öffnen",
+  menuClose: "Menü schließen",
+  menuTitle: "Menü",
+  menuLanguage: "Sprache",
+  menuRestaurant: "Restaurant",
+  menuLegal: "Rechtliches",
   cartLabel: 'Warenkorb',
   viewCart: 'Warenkorb ansehen',
   yourOrderPill: 'Ihre Bestellung · Ansehen',
