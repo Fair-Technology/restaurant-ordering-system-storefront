@@ -29,6 +29,8 @@ offline, then ordering paused, then dated closure, then opening hours.
 | none | any | initials badge and name |
 
 In the compact bar on the shop page the name is always the page's `<h1>`; with a logo-only view it is `sr-only`.
+
+On phones (below `sm`) the name wraps onto up to two lines at `text-sm` and is only cut after the second line; an uploaded wide logo is capped at 72px wide so the name keeps room. From `sm` up the name is one line at `text-xl` with an ellipsis.
 Other pages keep their own `<h1>`.
 
 ## Phone menu (hamburger)
