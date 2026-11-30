@@ -47,14 +47,14 @@ const ShopIntro: React.FC<ShopIntroProps> = ({
         <div className={`flex flex-wrap items-end gap-x-5 gap-y-3 lg:flex-nowrap ${overlapsHero ? 'pt-0' : 'pt-6'}`}>
           {/* Logo badge */}
           <div
-            className={`relative z-10 flex h-[88px] w-[88px] shrink-0 items-center justify-center overflow-hidden rounded-full border-4 border-white bg-white shadow-[0_4px_16px_rgba(31,26,23,0.15)] md:h-28 md:w-28 ${
-              overlapsHero ? '-mt-[56px] md:-mt-[42px] md:self-start' : ''
+            className={`relative z-10 flex h-[52px] w-[52px] shrink-0 items-center justify-center overflow-hidden rounded-full border-[3px] border-white bg-white shadow-[0_4px_16px_rgba(31,26,23,0.15)] md:h-28 md:w-28 md:border-4 ${
+              overlapsHero ? '-mt-[12px] md:-mt-[42px] md:self-start' : ''
             }`}
           >
             {logoUrl ? (
               <img src={logoUrl} alt={name} className="h-[74%] w-[74%] object-contain" />
             ) : (
-              <span className="flex h-full w-full items-center justify-center bg-[var(--brand-accent)] text-2xl font-bold text-[var(--brand-on-accent)] md:text-3xl">
+              <span className="flex h-full w-full items-center justify-center bg-[var(--brand-accent)] text-lg font-bold text-[var(--brand-on-accent)] md:text-3xl">
                 {shopInitials(name)}
               </span>
             )}
