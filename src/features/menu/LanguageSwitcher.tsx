@@ -2,7 +2,7 @@ import React from 'react';
 import { menuLabels } from '../../utils/menuLabels';
 
 interface LanguageSwitcherProps {
-  languages: string[];
+  languages: readonly string[];
   current: string;
   onChange: (lang: string) => void;
   /** True while the menu in the newly picked language is on its way: a spinner shows in the picked pill */

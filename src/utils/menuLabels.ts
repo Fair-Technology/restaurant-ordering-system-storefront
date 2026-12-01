@@ -1,3 +1,4 @@
+import { PageLanguage, translationLookup } from './languages';
 export interface MenuLabels {
   allergens: string;
   additives: string;
@@ -31,6 +32,5 @@ const DE: MenuLabels = {
  * the dish. `lang === 'de'` gets the German set; anything else falls back to
  * English (mirrors `pageLanguageOf`).
  */
-export function menuLabels(lang: string | undefined): MenuLabels {
-  return lang === 'de' ? DE : EN;
-}
+const TRANSLATIONS: Record<PageLanguage, MenuLabels> = { en: EN, de: DE };
+export const menuLabels = translationLookup(TRANSLATIONS);

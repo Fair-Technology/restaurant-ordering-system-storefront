@@ -1,4 +1,5 @@
 import type { OrderDocument, RejectReason } from '../api/orderEndpoints';
+import { PageLanguage, translationLookup } from './languages';
 
 export interface OrderCopy {
   modeCollectionShort: string;
@@ -1088,6 +1089,5 @@ const de: OrderCopy = {
   infoDayShort: { mon: 'Mo', tue: 'Di', wed: 'Mi', thu: 'Do', fri: 'Fr', sat: 'Sa', sun: 'So' },
 };
 
-export function orderCopy(lang: string): OrderCopy {
-  return lang === 'de' ? de : en;
-}
+const TRANSLATIONS: Record<PageLanguage, OrderCopy> = { en, de };
+export const orderCopy = translationLookup(TRANSLATIONS);

@@ -1,3 +1,4 @@
+import { PageLanguage, translationLookup } from './languages';
 /** The content-report categories the backend accepts (POST /shops/{shopId}/content-reports). */
 export const REPORT_CATEGORIES = [
   'illegal_goods',
@@ -118,6 +119,5 @@ const de: ReportCopy = {
 };
 
 /** The report page's own fixed text, in the diner's page language. */
-export function reportCopy(lang: string): ReportCopy {
-  return lang === 'de' ? de : en;
-}
+const TRANSLATIONS: Record<PageLanguage, ReportCopy> = { en, de };
+export const reportCopy = translationLookup(TRANSLATIONS);
