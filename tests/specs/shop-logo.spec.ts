@@ -237,7 +237,7 @@ test.describe('Home list card logo badge', () => {
     await page.screenshot({ path: '/tmp/home-card-logo.png' });
 
     const badge = logo.locator('xpath=..');
-    const cover = card.locator('div.aspect-\\[3\\/1\\]');
+    const cover = card.getByTestId('shop-card-cover');
     const b = (await badge.boundingBox())!;
     const c = (await cover.boundingBox())!;
     expect(b.height).toBeCloseTo(64, 0);

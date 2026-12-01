@@ -84,39 +84,39 @@ test.describe('Cover image', () => {
     await expect(page.getByTestId('shop-hero-image')).toHaveAttribute('src', /default-cover/);
   });
 
-  test('is a fixed 2:1 box across the full width on a phone, whatever the picture is (even a broken one)', async ({ page }) => {
+  test('is a fixed 3:1 box across the full width on a phone, whatever the picture is (even a broken one)', async ({ page }) => {
     await mockShop(page, { heroImageUrl: 'https://cover.test/broken.jpg' });
     await page.setViewportSize({ width: 390, height: 800 });
     await page.goto('/shops/test-shop');
     const box = await page.getByTestId('shop-hero-frame').boundingBox();
     expect(box?.x).toBe(0);
     expect(box?.width).toBe(390);
-    expect(box?.height).toBe(195);
+    expect(box?.height).toBe(130);
   });
 
-  test('is a fixed 3:1 box from sm up, as wide as the menu (max-w-7xl) and centred', async ({ page }) => {
+  test('is a fixed 5:1 box from sm up, as wide as the menu (max-w-7xl) and centred', async ({ page }) => {
     await mockShop(page, { heroImageUrl: 'https://cover.test/broken.jpg' });
     await page.setViewportSize({ width: 768, height: 900 });
     await page.goto('/shops/test-shop');
     let box = await page.getByTestId('shop-hero-frame').boundingBox();
     expect(box?.width).toBe(768);
-    expect(box?.height).toBe(256);
+    expect(box?.height).toBeCloseTo(768 / 5, 0);
 
     await page.setViewportSize({ width: 1600, height: 900 });
     box = await page.getByTestId('shop-hero-frame').boundingBox();
     expect(box?.width).toBe(1280);
-    expect(box?.height).toBeCloseTo(1280 / 3, 0);
+    expect(box?.height).toBeCloseTo(1280 / 5, 0);
     expect(box?.x).toBe(160);
   });
 
-  test('switches from 2:1 to 3:1 at the sm breakpoint (640px)', async ({ page }) => {
+  test('switches from 3:1 to 5:1 at the sm breakpoint (640px)', async ({ page }) => {
     await mockShop(page, { heroImageUrl: 'https://cover.test/broken.jpg' });
     await page.setViewportSize({ width: 639, height: 900 });
     await page.goto('/shops/test-shop');
     const frame = page.getByTestId('shop-hero-frame');
-    expect((await frame.boundingBox())?.height).toBeCloseTo(319.5, 0);
+    expect((await frame.boundingBox())?.height).toBeCloseTo(639 / 3, 0);
     await page.setViewportSize({ width: 640, height: 900 });
-    expect((await frame.boundingBox())?.height).toBeCloseTo(640 / 3, 0);
+    expect((await frame.boundingBox())?.height).toBeCloseTo(640 / 5, 0);
   });
 
   test('an old differently shaped cover is cropped to fill the box, never changing its size', async ({ page }) => {
@@ -132,7 +132,7 @@ test.describe('Cover image', () => {
       await expect(image).toHaveCSS('object-fit', 'cover');
       const frame = await page.getByTestId('shop-hero-frame').boundingBox();
       const img = await image.boundingBox();
-      expect(frame?.height).toBeCloseTo(1280 / 3, 0);
+      expect(frame?.height).toBeCloseTo(1280 / 5, 0);
       expect(img?.width).toBeCloseTo(frame?.width ?? 0, 0);
       expect(img?.height).toBeCloseTo(frame?.height ?? 0, 0);
     }
