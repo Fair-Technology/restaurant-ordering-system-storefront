@@ -1,3 +1,4 @@
+import { PageLanguage, translationLookup } from './languages';
 // Text for the pages outside a single restaurant: the home list, "not found" and the sub-processor page.
 // The platform name comes from the backend where it is known; this is the fallback.
 export const PLATFORM_NAME = 'Fair Technology';
@@ -127,6 +128,5 @@ const de: SiteCopy = {
   retry: 'Erneut versuchen',
 };
 
-export function siteCopy(lang: string): SiteCopy {
-  return lang === 'de' ? de : en;
-}
+const TRANSLATIONS: Record<PageLanguage, SiteCopy> = { en, de };
+export const siteCopy = translationLookup(TRANSLATIONS);

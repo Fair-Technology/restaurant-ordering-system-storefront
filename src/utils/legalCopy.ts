@@ -1,3 +1,4 @@
+import { PageLanguage, translationLookup } from './languages';
 export type LegalDoc = 'impressum' | 'terms' | 'withdrawal' | 'privacy';
 
 export interface LegalCopy {
@@ -108,6 +109,5 @@ const de: LegalCopy = {
   notesPlaceholder: 'z. B. extra knusprig, ohne Zwiebeln',
 };
 
-export function legalCopy(lang: string): LegalCopy {
-  return lang === 'de' ? de : en;
-}
+const TRANSLATIONS: Record<PageLanguage, LegalCopy> = { en, de };
+export const legalCopy = translationLookup(TRANSLATIONS);

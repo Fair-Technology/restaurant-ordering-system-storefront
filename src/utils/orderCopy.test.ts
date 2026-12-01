@@ -33,4 +33,9 @@ describe('orderCopy.noticeClosedText', () => {
     );
     expect(c.noticeClosedText(false)).toBe('Sie können sich die Speisekarte trotzdem ansehen.');
   });
+
+  it('falls back to the English table for an unsupported language', () => {
+    expect(orderCopy('fr')).toBe(orderCopy('en'));
+    expect(orderCopy(undefined)).toBe(orderCopy('en'));
+  });
 });

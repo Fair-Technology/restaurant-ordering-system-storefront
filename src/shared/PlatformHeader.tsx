@@ -4,6 +4,7 @@ import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { setMenuLanguage } from '../store/slices/shopSlice';
 import LanguageSwitcher from '../features/menu/LanguageSwitcher';
 import { currentChoice, pageLanguageOf } from '../utils/pageLanguage';
+import { SUPPORTED_PAGE_LANGUAGES } from '../utils/languages';
 import { PLATFORM_NAME } from '../utils/siteCopy';
 
 /** The platform's own wordmark: a dark square with the initial, then the name. */
@@ -34,7 +35,7 @@ const PlatformHeader: React.FC<{ showLanguage?: boolean }> = ({ showLanguage = t
           <PlatformMark />
         </Link>
         {showLanguage && (
-          <LanguageSwitcher languages={['de', 'en']} current={lang} onChange={(l) => dispatch(setMenuLanguage(l))} />
+          <LanguageSwitcher languages={SUPPORTED_PAGE_LANGUAGES} current={lang} onChange={(l) => dispatch(setMenuLanguage(l))} />
         )}
       </div>
     </header>
