@@ -539,6 +539,7 @@ const ShopView = () => {
         offline={isOffline}
         paused={ordersPaused}
         closed={!!closureNow}
+        lastOrdersMinutes={fulfilment?.lastOrdersMinutes}
       />
       )}
       {noticeKind && !noticeSeen && (

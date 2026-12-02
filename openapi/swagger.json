@@ -3290,6 +3290,7 @@
     },
     "/shops/{shopId}/busy-mode": {
       "put": {
+        "description": "Switches busy mode on or off. When switching on, the optional `minutes` (whole number, 5-120) is this busy period's kitchen delay and replaces any earlier value; omitted, the Settings default (`busyExtraMinutes`) is used. The Settings default is never changed. `minutes` is ignored when switching off.",
         "operationId": "setBusyMode",
         "tags": [
           "Shops"
@@ -3313,8 +3314,16 @@
                 "type": "object",
                 "additionalProperties": false,
                 "properties": {
-                  "on": {}
-                }
+                  "on": {
+                    "type": "boolean"
+                  },
+                  "minutes": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "on"
+                ]
               }
             }
           }
@@ -4716,6 +4725,63 @@
       }
     },
     "/shops/{shopId}/discount-codes/{codeId}": {
+      "delete": {
+        "summary": "Delete a discount code that was never used",
+        "description": "Removes a discount code entirely. Only a code with zero uses can be deleted; \"used\" is counted fresh at delete time (every order carrying the code except one that ended REJECTED or CANCELLED without being accepted). Needs the same permission as creating codes (manage_shop). Frees a slot in the 50-code limit at once, and the code string can be created again afterwards (with a new id). The deletion is audited (promotion.code_delete). Returns the updated promotions list. 409 DISCOUNT_CODE_USED if the code has already been used (switch it off instead); 404 if the id does not exist, including when a concurrent request deleted it first.",
+        "operationId": "deleteDiscountCode",
+        "tags": [
+          "Promotions"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "codeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromotionsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
       "patch": {
         "operationId": "setDiscountCodeActive",
         "tags": [
@@ -6957,6 +7023,84 @@
         }
       }
     },
+    "/shops/{shopId}/orders/search": {
+      "get": {
+        "summary": "Search all orders of a shop",
+        "description": "Access: the restaurant's owner or staff with the `view_orders` permission; platform operators (Platform.Owner, Platform.Support, Platform.ReadOnly) may also read. A read never writes. Searches ALL of the shop's orders regardless of any date range, for when the normal date-ranged list finds nothing. `q` is trimmed and must be at least 3 characters (400 INVALID_INPUT otherwise). Matching, on exactly three fields (never table label, email or dish names): (1) order number — `q` and the stored orderRef are stripped of everything except letters/digits and upper-cased, then compared for exact equality, so `abc123`, `ABC-123` and `#ABC123` all find order `ABC-123`; (2) customer name — case-insensitive substring; (3) customer phone — only when `q` contains at least 3 digits, a substring match on digits only. A row matches if any rule matches. Customers erased under GDPR are no longer found by name or phone. Results are sorted newest first and paginated (default 20 per page); each row carries only id, orderRef, createdAt, state and displayState — open the order by id for full detail. Cost caveat: this is a full per-shop scan (orders are partitioned by id and there is no secondary index), so RU cost scales with the shop's total order count.",
+        "operationId": "searchOrdersByShop",
+        "tags": [
+          "Orders"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Search text, trimmed; at least 3 characters. Matches order number (exact, ignoring dashes/hashes/case), customer name (case-insensitive substring) or customer phone (digits-only substring, needs 3+ digits)."
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "1-based page number (default: 1)"
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Number of orders per page (default: 20, max: 100)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matching orders, newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchOrdersByShopResultDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
     "/shops/{shopId}/platform-terms-acceptance": {
       "post": {
         "description": "Access: the restaurant's owner only. Accepts the current published platform terms; `version` must equal the current version.",
@@ -8467,6 +8611,53 @@
             }
           }
         },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OverrideShopSubscriptionResultDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "removeShopSubscriptionOverride",
+        "tags": [
+          "Subscriptions"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Success",
@@ -12044,13 +12235,21 @@
           },
           "publishedBy": {
             "type": "string"
+          },
+          "publishedByLabel": {
+            "type": "string"
+          },
+          "versionLabel": {
+            "type": "string"
           }
         },
         "required": [
           "version",
           "text",
           "publishedAt",
-          "publishedBy"
+          "publishedBy",
+          "publishedByLabel",
+          "versionLabel"
         ],
         "additionalProperties": false
       },
@@ -13266,6 +13465,34 @@
           "too_small"
         ]
       },
+      "OrderSearchRowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "orderRef": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/StoredOrderState"
+          },
+          "displayState": {
+            "$ref": "#/components/schemas/OrderState"
+          }
+        },
+        "required": [
+          "id",
+          "orderRef",
+          "createdAt",
+          "state",
+          "displayState"
+        ],
+        "additionalProperties": false
+      },
       "Plan": {
         "type": "object",
         "properties": {
@@ -14260,6 +14487,10 @@
           "id": {
             "type": "string"
           },
+          "ownerId": {
+            "type": "string",
+            "nullable": true
+          },
           "slug": {
             "type": "string"
           },
@@ -14306,6 +14537,12 @@
             "type": "boolean"
           },
           "offlineBySuperadminReason": {
+            "type": "string"
+          },
+          "offlineLegalOverdue": {
+            "type": "boolean"
+          },
+          "offlineLegalOverdueAt": {
             "type": "string"
           },
           "orderAcceptanceMode": {
@@ -14608,6 +14845,9 @@
             "additionalProperties": false,
             "nullable": true
           },
+          "legalSummary": {
+            "$ref": "#/components/schemas/ShopLegalSummaryDto"
+          },
           "createdAt": {
             "type": "string"
           },
@@ -14617,6 +14857,7 @@
         },
         "required": [
           "id",
+          "ownerId",
           "slug",
           "name",
           "isDeleted",
@@ -14627,6 +14868,7 @@
           "missedOrdersPauseLimit",
           "isOffline",
           "offlineBySuperadmin",
+          "offlineLegalOverdue",
           "orderAcceptanceMode",
           "currency",
           "timezone",
@@ -14638,8 +14880,120 @@
           "branding",
           "pendingNameChange",
           "pendingAddressChange",
+          "legalSummary",
           "createdAt",
           "updatedAt"
+        ],
+        "additionalProperties": false
+      },
+      "ShopLegalSummaryDto": {
+        "type": "object",
+        "properties": {
+          "dpa": {
+            "$ref": "#/components/schemas/ShopLegalDocumentSummaryDto"
+          },
+          "privacyNotice": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "unavailable": {
+                "type": "boolean"
+              },
+              "currentVersion": {
+                "type": "string",
+                "nullable": true
+              },
+              "acceptedVersion": {
+                "type": "string",
+                "nullable": true
+              },
+              "acceptedAt": {
+                "type": "string",
+                "nullable": true
+              },
+              "needsAcceptance": {
+                "type": "boolean"
+              },
+              "appliesFrom": {
+                "type": "string",
+                "nullable": true
+              },
+              "blocking": {
+                "type": "boolean"
+              },
+              "overdueSince": {
+                "type": "string",
+                "nullable": true
+              }
+            },
+            "required": [
+              "acceptedAt",
+              "acceptedVersion",
+              "appliesFrom",
+              "blocking",
+              "currentVersion",
+              "needsAcceptance",
+              "overdueSince",
+              "unavailable"
+            ]
+          },
+          "platformTerms": {
+            "$ref": "#/components/schemas/ShopLegalDocumentSummaryDto"
+          },
+          "hasOpenItems": {
+            "type": "boolean"
+          },
+          "hasOverdueItems": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "dpa",
+          "privacyNotice",
+          "platformTerms",
+          "hasOpenItems",
+          "hasOverdueItems"
+        ],
+        "additionalProperties": false
+      },
+      "ShopLegalDocumentSummaryDto": {
+        "type": "object",
+        "properties": {
+          "currentVersion": {
+            "type": "string",
+            "nullable": true
+          },
+          "acceptedVersion": {
+            "type": "string",
+            "nullable": true
+          },
+          "acceptedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "needsAcceptance": {
+            "type": "boolean"
+          },
+          "appliesFrom": {
+            "type": "string",
+            "nullable": true
+          },
+          "blocking": {
+            "type": "boolean"
+          },
+          "overdueSince": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "currentVersion",
+          "acceptedVersion",
+          "acceptedAt",
+          "needsAcceptance",
+          "appliesFrom",
+          "blocking",
+          "overdueSince"
         ],
         "additionalProperties": false
       },
@@ -14654,12 +15008,25 @@
           },
           "description": {
             "type": "string"
+          },
+          "blocking": {
+            "type": "boolean"
+          },
+          "needsAcceptance": {
+            "type": "boolean"
+          },
+          "appliesFrom": {
+            "type": "string",
+            "nullable": true
           }
         },
         "required": [
           "key",
           "met",
-          "description"
+          "description",
+          "blocking",
+          "needsAcceptance",
+          "appliesFrom"
         ],
         "additionalProperties": false
       },
@@ -14871,6 +15238,9 @@
           },
           "ordersPaused": {
             "type": "boolean"
+          },
+          "lastOrdersMinutes": {
+            "type": "number"
           }
         },
         "required": [
@@ -14882,7 +15252,8 @@
           "openingHours",
           "closures",
           "timezone",
-          "ordersPaused"
+          "ordersPaused",
+          "lastOrdersMinutes"
         ],
         "additionalProperties": false
       },
@@ -15215,6 +15586,59 @@
         ],
         "additionalProperties": false
       },
+      "ShopLegalWarningDto": {
+        "type": "object",
+        "properties": {
+          "offlineReason": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "legal_overdue"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "document": {
+                  "$ref": "#/components/schemas/LegalTakedownDocument"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "appliesFrom": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "blocking": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "document",
+                "name",
+                "appliesFrom",
+                "blocking"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "offlineReason",
+          "items"
+        ],
+        "additionalProperties": false
+      },
+      "LegalTakedownDocument": {
+        "type": "string",
+        "enum": [
+          "dpa",
+          "privacy_notice",
+          "platform_terms"
+        ]
+      },
       "StoredOrderSettings": {
         "type": "object",
         "additionalProperties": false,
@@ -15407,6 +15831,10 @@
             "type": "string",
             "nullable": true
           },
+          "overriddenByLabel": {
+            "type": "string",
+            "nullable": true
+          },
           "overrideReason": {
             "type": "string",
             "nullable": true
@@ -15508,6 +15936,10 @@
           },
           "setAt": {
             "type": "string"
+          },
+          "setByLabel": {
+            "type": "string",
+            "nullable": true
           }
         },
         "required": [
@@ -15578,6 +16010,14 @@
           "droppedForNonPayment"
         ],
         "additionalProperties": false
+      },
+      "OverrideDuration": {
+        "type": "string",
+        "enum": [
+          "1_month",
+          "3_months",
+          "unlimited"
+        ]
       },
       "RejectionWatchRowDto": {
         "type": "object",
@@ -16656,12 +17096,25 @@
                     "$ref": "#/components/schemas/DpaAcceptance"
                   }
                 ]
+              },
+              "needsAcceptance": {
+                "type": "boolean"
+              },
+              "appliesFrom": {
+                "type": "string",
+                "nullable": true
+              },
+              "blocking": {
+                "type": "boolean"
               }
             },
             "required": [
               "currentVersion",
               "currentIsDraft",
-              "accepted"
+              "accepted",
+              "needsAcceptance",
+              "appliesFrom",
+              "blocking"
             ],
             "additionalProperties": false
           },
@@ -16681,12 +17134,25 @@
                     "$ref": "#/components/schemas/PrivacyNoticeAcceptance"
                   }
                 ]
+              },
+              "needsAcceptance": {
+                "type": "boolean"
+              },
+              "appliesFrom": {
+                "type": "string",
+                "nullable": true
+              },
+              "blocking": {
+                "type": "boolean"
               }
             },
             "required": [
               "currentVersion",
               "currentIsDraft",
-              "accepted"
+              "accepted",
+              "needsAcceptance",
+              "appliesFrom",
+              "blocking"
             ],
             "additionalProperties": false
           },
@@ -16697,6 +17163,10 @@
                 "type": "string",
                 "nullable": true
               },
+              "currentVersionLabel": {
+                "type": "string",
+                "nullable": true
+              },
               "accepted": {
                 "nullable": true,
                 "allOf": [
@@ -16704,11 +17174,25 @@
                     "$ref": "#/components/schemas/PlatformTermsAcceptance"
                   }
                 ]
+              },
+              "needsAcceptance": {
+                "type": "boolean"
+              },
+              "appliesFrom": {
+                "type": "string",
+                "nullable": true
+              },
+              "blocking": {
+                "type": "boolean"
               }
             },
             "required": [
               "currentVersion",
-              "accepted"
+              "currentVersionLabel",
+              "accepted",
+              "needsAcceptance",
+              "appliesFrom",
+              "blocking"
             ],
             "additionalProperties": false
           },
@@ -17231,6 +17715,9 @@
           "updatedBy": {
             "type": "string",
             "nullable": true
+          },
+          "nextAppliesFrom": {
+            "type": "string"
           }
         },
         "required": [
@@ -17238,7 +17725,8 @@
           "current",
           "history",
           "updatedAt",
-          "updatedBy"
+          "updatedBy",
+          "nextAppliesFrom"
         ],
         "additionalProperties": false
       },
@@ -17816,6 +18304,25 @@
         },
         "required": [
           "reason"
+        ],
+        "additionalProperties": false
+      },
+      "SetBusyModeRequestDto": {
+        "type": "object",
+        "properties": {
+          "shopId": {
+            "type": "string"
+          },
+          "on": {
+            "type": "boolean"
+          },
+          "minutes": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "shopId",
+          "on"
         ],
         "additionalProperties": false
       },
@@ -18589,6 +19096,59 @@
         "required": [
           "url",
           "accessToken"
+        ],
+        "additionalProperties": false
+      },
+      "SearchOrdersByShopResultDto": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string"
+          },
+          "total": {
+            "type": "number"
+          },
+          "page": {
+            "type": "number"
+          },
+          "pageSize": {
+            "type": "number"
+          },
+          "orders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderSearchRowDto"
+            }
+          }
+        },
+        "required": [
+          "query",
+          "total",
+          "page",
+          "pageSize",
+          "orders"
+        ],
+        "additionalProperties": false
+      },
+      "SearchOrdersByShopRequestDto": {
+        "type": "object",
+        "properties": {
+          "shopId": {
+            "type": "string"
+          },
+          "q": {
+            "type": "string"
+          },
+          "page": {
+            "type": "number"
+          },
+          "pageSize": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "shopId",
+          "q"
         ],
         "additionalProperties": false
       },
@@ -20801,6 +21361,9 @@
           "offlineBySuperadmin": {
             "type": "boolean"
           },
+          "offlineLegalOverdue": {
+            "type": "boolean"
+          },
           "offlineBySuperadminReason": {
             "type": "string"
           },
@@ -21181,6 +21744,25 @@
           "scheduleHorizonDays": {
             "type": "number"
           },
+          "legalSummary": {
+            "$ref": "#/components/schemas/ShopLegalSummaryDto"
+          },
+          "ownerName": {
+            "type": "string",
+            "nullable": true
+          },
+          "ownerEmail": {
+            "type": "string",
+            "nullable": true
+          },
+          "legalWarning": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ShopLegalWarningDto"
+              }
+            ]
+          },
           "createdAt": {
             "type": "string"
           },
@@ -21199,6 +21781,7 @@
           "ordersAutoPaused",
           "isOffline",
           "offlineBySuperadmin",
+          "offlineLegalOverdue",
           "orderAcceptanceMode",
           "currency",
           "timezone",
@@ -21551,6 +22134,9 @@
                 ],
                 "additionalProperties": false
               },
+              "lastOrdersMinutes": {
+                "type": "number"
+              },
               "delivery": {
                 "type": "object",
                 "properties": {
@@ -21580,6 +22166,7 @@
             "required": [
               "modes",
               "prepMinutes",
+              "lastOrdersMinutes",
               "delivery"
             ],
             "additionalProperties": false
@@ -22844,14 +23431,14 @@
           "overrideReason": {
             "type": "string"
           },
-          "overrideExpiresAt": {
-            "type": "string",
-            "nullable": true
+          "duration": {
+            "$ref": "#/components/schemas/OverrideDuration"
           }
         },
         "required": [
           "planId",
-          "overrideReason"
+          "overrideReason",
+          "duration"
         ],
         "additionalProperties": false
       },

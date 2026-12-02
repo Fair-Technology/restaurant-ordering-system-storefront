@@ -8,20 +8,22 @@ import PlatformHeader from '../shared/PlatformHeader';
 import { COVER_IMAGE } from '../constants/image-shapes';
 import { shopCoverSrcSet, shopLogoSrcSet } from '../utils/imageVariants';
 import { resolveShopBranding } from '../utils/branding';
-import { openState, nextOpening, activeClosure } from '../utils/openingHours';
+import { openState, nextOpening, activeClosure, lastOrdersCountdown } from '../utils/openingHours';
+import { useLastOrdersTick } from '../hooks/useLastOrdersTick';
 import { useAppSelector } from '../store/hooks';
 import { currentChoice, pageLanguageOf } from '../utils/pageLanguage';
 import { filterShopsByQuery } from '../utils/search';
 import { siteCopy, PLATFORM_NAME, type SiteCopy } from '../utils/siteCopy';
 
 /** Ordering paused / open / closed as a small pill. Offline shops never reach this list: the server leaves them out. */
-export function statusOf(shop: PublicShopSummary, copy: SiteCopy): { text: string; open: boolean } | null {
+export function statusOf(shop: PublicShopSummary, copy: SiteCopy, now: Date = new Date()): { text: string; open: boolean } | null {
   if (shop.ordersPaused) return { text: copy.homePaused, open: false };
-  if (activeClosure(shop.closures, new Date())) return { text: copy.homeClosed, open: false };
+  if (activeClosure(shop.closures, now)) return { text: copy.homeClosed, open: false };
   const hours = shop.openingHours;
   if (!hours || Object.keys(hours).length === 0) return null;
-  const now = new Date();
   const s = openState(hours, now, shop.timezone);
+  const lastOrders = lastOrdersCountdown(hours, shop.lastOrdersMinutes, now, shop.timezone);
+  if (lastOrders !== null) return { text: copy.homeLastOrders(lastOrders), open: true };
   if (s.open) return { text: s.until ? copy.homeOpenUntil(s.until) : copy.homeOpen, open: true };
   const next = nextOpening(hours, now, shop.timezone);
   if (!next) return { text: copy.homeClosedNoNext, open: false };
@@ -39,6 +41,7 @@ const HomePage = () => {
   const storedLanguage = useAppSelector((state) => state.shop.menuLanguage);
   const copy = siteCopy(pageLanguageOf(currentChoice(storedLanguage, navigator.language)));
   const [query, setQuery] = useState('');
+  const now = useLastOrdersTick();
 
   const shops = useMemo(() => data?.shops ?? [], [data]);
   const shown = useMemo(() => filterShopsByQuery(shops, query), [shops, query]);
@@ -101,7 +104,7 @@ const HomePage = () => {
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-[22px] lg:grid-cols-3" data-testid="shop-grid">
             {shown.map((shop) => {
               const branding = resolveShopBranding(shop.branding);
-              const status = statusOf(shop, copy);
+              const status = statusOf(shop, copy, now);
               const town = shop.address?.city?.trim();
               return (
                 <Link

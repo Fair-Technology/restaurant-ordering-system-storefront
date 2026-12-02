@@ -501,6 +501,41 @@ export type OrderSettings = {
   scheduledOrders: boolean;
   slotCapacity: number | null;
 };
+export type ShopLegalDocumentSummaryDto = {
+  currentVersion: string | null;
+  acceptedVersion: string | null;
+  acceptedAt: string | null;
+  needsAcceptance: boolean;
+  appliesFrom: string | null;
+  blocking: boolean;
+  overdueSince: string | null;
+};
+export type ShopLegalSummaryDto = {
+  dpa: ShopLegalDocumentSummaryDto;
+  privacyNotice: {
+    unavailable: boolean;
+    currentVersion: string | null;
+    acceptedVersion: string | null;
+    acceptedAt: string | null;
+    needsAcceptance: boolean;
+    appliesFrom: string | null;
+    blocking: boolean;
+    overdueSince: string | null;
+  };
+  platformTerms: ShopLegalDocumentSummaryDto;
+  hasOpenItems: boolean;
+  hasOverdueItems: boolean;
+};
+export type LegalTakedownDocument = 'dpa' | 'privacy_notice' | 'platform_terms';
+export type ShopLegalWarningDto = {
+  offlineReason: 'legal_overdue' | null;
+  items: {
+    document: LegalTakedownDocument;
+    name: string;
+    appliesFrom: string | null;
+    blocking: boolean;
+  }[];
+};
 export type GetShopResultDto = {
   id: string;
   slug: string;
@@ -515,6 +550,7 @@ export type GetShopResultDto = {
   ordersPausedMessage?: string;
   isOffline: boolean;
   offlineBySuperadmin: boolean;
+  offlineLegalOverdue: boolean;
   offlineBySuperadminReason?: string;
   orderAcceptanceMode: string;
   currency: string;
@@ -600,6 +636,10 @@ export type GetShopResultDto = {
   } | null;
   orderSettings: OrderSettings;
   scheduleHorizonDays: number;
+  legalSummary?: ShopLegalSummaryDto;
+  ownerName?: string | null;
+  ownerEmail?: string | null;
+  legalWarning?: ShopLegalWarningDto | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -756,6 +796,7 @@ export type PublicShopSummaryDto = {
   }[];
   timezone: string;
   ordersPaused: boolean;
+  lastOrdersMinutes: number;
 };
 export type GetPublicShopsResultDto = {
   shops: PublicShopSummaryDto[];
@@ -836,6 +877,7 @@ export type GetShopBySlugResultDto = {
       delivery: number;
       dine_in: number;
     };
+    lastOrdersMinutes: number;
     delivery: {
       zones: DeliveryZone[];
       hours: WeeklyHours | null;

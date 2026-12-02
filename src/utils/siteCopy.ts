@@ -15,6 +15,7 @@ export interface SiteCopy {
   homeNoMatch: (q: string) => string;
   homeOpen: string;
   homeOpenUntil: (time: string) => string;
+  homeLastOrders: (minutes: number) => string;
   homeClosed: string;
   homeClosedNext: (time: string) => string;
   homeClosedNextDay: (day: string, time: string) => string;
@@ -61,6 +62,7 @@ const en: SiteCopy = {
   homeNoMatch: (q) => `No restaurant matches “${q}”.`,
   homeOpen: 'Open now · 24 hours',
   homeOpenUntil: (t) => `Open now · until ${t}`,
+  homeLastOrders: (m) => `Open now · last orders in ${m} min`,
   homeClosed: 'Closed right now',
   homeClosedNext: (t) => `Closed · opens at ${t}`,
   homeClosedNextDay: (d, t) => `Closed · opens ${d} ${t}`,
@@ -107,6 +109,7 @@ const de: SiteCopy = {
   homeNoMatch: (q) => `Kein Restaurant passt zu „${q}“.`,
   homeOpen: 'Jetzt geöffnet · rund um die Uhr',
   homeOpenUntil: (t) => `Jetzt geöffnet · bis ${t} Uhr`,
+  homeLastOrders: (m) => `Jetzt geöffnet · letzte Bestellung in ${m} Min.`,
   homeClosed: 'Gerade geschlossen',
   homeClosedNext: (t) => `Geschlossen · öffnet um ${t}`,
   homeClosedNextDay: (d, t) => `Geschlossen · öffnet ${d} ${t}`,

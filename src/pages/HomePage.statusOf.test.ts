@@ -68,4 +68,16 @@ describe('HomePage statusOf', () => {
       open: true,
     });
   });
+  it('open, inside the last-orders window: countdown', () => {
+    at('2026-10-12T21:20:00+02:00');
+    expect(
+      statusOf(shop({ openingHours: every({ open: '09:00', close: '22:00' }), lastOrdersMinutes: 30 }), copy),
+    ).toEqual({ text: copy.homeLastOrders(10), open: true });
+  });
+  it('open, last orders far off: plain until text', () => {
+    at('2026-10-12T12:00:00+02:00');
+    expect(
+      statusOf(shop({ openingHours: every({ open: '09:00', close: '22:00' }), lastOrdersMinutes: 30 }), copy)?.text,
+    ).toBe(copy.homeOpenUntil('22:00'));
+  });
 });

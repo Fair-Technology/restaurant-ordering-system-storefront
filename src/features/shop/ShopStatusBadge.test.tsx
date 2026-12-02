@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render } from '@testing-library/react';
+import { act, cleanup, render } from '@testing-library/react';
 import ShopStatusBadge from './ShopStatusBadge';
 import ShopIntro from './ShopIntro';
 import { orderCopy } from '../../utils/orderCopy';
@@ -64,5 +64,29 @@ describe('ShopIntro still uses the badge and has no phone language switcher', ()
     expect(getByRole('heading', { level: 1 }).textContent).toBe('Ma Pasta');
     expect(container.textContent).toContain(copy.introOffline);
     expect(container.querySelector('.sm\\:hidden')).toBeNull();
+  });
+  it('shows the last-orders countdown and ticks down', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-10-12T21:20:00Z'));
+    const hrs = Object.fromEntries(
+      ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].map((d) => [d, [{ open: '09:00', close: '22:00' }]]),
+    ) as WeeklyHours;
+    const { container } = render(
+      <ShopStatusBadge copy={copy} openingHours={hrs} timeZone="UTC" lastOrdersMinutes={30} />,
+    );
+    expect(container.textContent).toBe(copy.introLastOrders(10));
+    act(() => {
+      vi.advanceTimersByTime(5 * 60_000);
+    });
+    expect(container.textContent).toBe(copy.introLastOrders(5));
+  });
+  it('without lastOrdersMinutes shows the plain until text', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-10-12T21:20:00Z'));
+    const hrs = Object.fromEntries(
+      ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].map((d) => [d, [{ open: '09:00', close: '22:00' }]]),
+    ) as WeeklyHours;
+    const { container } = render(<ShopStatusBadge copy={copy} openingHours={hrs} timeZone="UTC" />);
+    expect(container.textContent).toBe(copy.introOpenUntil('22:00'));
   });
 });

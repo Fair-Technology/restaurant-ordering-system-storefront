@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { closedCheckoutLines, closureReopenText, nextOpeningAfterClosure, type ShopClosure, type WeeklyHours } from './openingHours';
+import { lastOrdersCountdown, closedCheckoutLines, closureReopenText, nextOpeningAfterClosure, type ShopClosure, type WeeklyHours } from './openingHours';
 
 const TZ = 'Europe/Berlin';
 const EVENING = [{ open: '17:00', close: '22:00' }];
@@ -175,5 +175,31 @@ describe('closedCheckoutLines', () => {
 
   it('neither closure nor outside hours: just the base sentence', () => {
     expect(lines(null, false, HOURS, { inDays: 1, day: 'mon', time: '17:00' })).toEqual(['CLOSED']);
+  });
+});
+
+describe('lastOrdersCountdown', () => {
+  // HOURS: 17:00–22:00 daily, Berlin (CEST, UTC+2). 22:00 Berlin = 20:00Z.
+  const at = (iso: string) => new Date(iso);
+  it('counts down inside the window, rounded up', () => {
+    // 21:20:30 Berlin, last orders 21:30 → 9.5 min → 10
+    expect(lastOrdersCountdown(HOURS, 30, at('2026-10-12T19:20:30Z'), TZ)).toBe(10);
+  });
+  it('is null when too early, after the cutoff, closed, or no cutoff set', () => {
+    expect(lastOrdersCountdown(HOURS, 30, at('2026-10-12T18:00:00Z'), TZ)).toBeNull(); // 20:00, 90 min away
+    expect(lastOrdersCountdown(HOURS, 30, at('2026-10-12T19:45:00Z'), TZ)).toBeNull(); // 21:45, past 21:30
+    expect(lastOrdersCountdown(HOURS, 30, at('2026-10-12T10:00:00Z'), TZ)).toBeNull(); // closed
+    expect(lastOrdersCountdown(HOURS, 0, at('2026-10-12T19:20:00Z'), TZ)).toBeNull();
+    expect(lastOrdersCountdown(HOURS, undefined, at('2026-10-12T19:20:00Z'), TZ)).toBeNull();
+  });
+  it('handles a close after midnight', () => {
+    const late: WeeklyHours = { mon: [{ open: '18:00', close: '01:00' }] };
+    // Mon 23:50 Berlin, last orders 00:30 → 40 min: outside window; 00:10 Tue is yesterday's window
+    expect(lastOrdersCountdown(late, 30, at('2026-10-12T21:50:00Z'), TZ)).toBeNull();
+    expect(lastOrdersCountdown(late, 30, at('2026-10-12T22:20:00Z'), TZ)).toBe(10); // Tue 00:20 → cutoff 00:30
+  });
+  it('is null for round-the-clock days', () => {
+    const all: WeeklyHours = { mon: [{ open: '00:00', close: '00:00' }] };
+    expect(lastOrdersCountdown(all, 30, at('2026-10-12T10:00:00Z'), TZ)).toBeNull();
   });
 });
