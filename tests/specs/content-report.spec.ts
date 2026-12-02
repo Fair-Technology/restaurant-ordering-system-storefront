@@ -154,4 +154,35 @@ test.describe('Content report', () => {
     await expect(alert).toContainText('Something went wrong. Please try again.');
     await expect(alert).not.toContainText('non-empty string');
   });
+
+  test('every submission includes a blank honeypot and a formRenderedAt timestamp', async ({ page }) => {
+    await mockShop(page);
+    await mockLegal(page);
+    const request = await mockSubmit(page, () => ({
+      status: 200,
+      body: { reportId: 'rep-hp', status: 'received', receivedAt: '2026-11-15T10:00:00.000Z' },
+    }));
+    await page.goto('/shops/test-shop/report');
+
+    await page.getByTestId('report-category').selectOption('other');
+    await page.getByTestId('report-reason').fill('Bad listing.');
+    await page.getByRole('button', { name: 'Send report' }).click();
+
+    await expect(page.getByTestId('report-id')).toHaveText('rep-hp');
+    expect(request.body).not.toBeNull();
+    const sent = request.body as Record<string, unknown>;
+    expect(sent.website).toBe('');
+    expect(typeof sent.formRenderedAt).toBe('string');
+    expect(sent.formRenderedAt as string).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/);
+  });
+
+  test('the honeypot field is never visible or reachable by keyboard', async ({ page }) => {
+    await mockShop(page);
+    await mockLegal(page);
+    await page.goto('/shops/test-shop/report');
+    const honeypot = page.locator('#report-website');
+    await expect(honeypot).toHaveAttribute('tabindex', '-1');
+    await expect(honeypot).toHaveAttribute('autocomplete', 'off');
+    await expect(honeypot).not.toBeInViewport();
+  });
 });
