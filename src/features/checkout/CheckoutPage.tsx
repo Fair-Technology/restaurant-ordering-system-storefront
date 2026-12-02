@@ -100,7 +100,7 @@ const CheckoutPage: React.FC = () => {
   } = useGetShopBySlugQuery(slug ?? '', { skip: !slug });
   const resolvedShopData = shopData as ShopWithBranding | undefined;
   const resolvedShopId = shopData?.id ?? '';
-  const resolvedBranding = resolveShopBranding(resolvedShopData?.branding);
+  const resolvedBranding = resolveShopBranding(resolvedShopData?.branding, resolvedShopData?.name ?? '');
   const shopName = resolvedShopData?.name ?? 'Online Ordering';
   // Offline: the owner or the platform took the shop off the web. Its catalog answers 403.
   const shopIsOffline = (shopData as ShopNoticeFields | undefined)?.isOffline === true;

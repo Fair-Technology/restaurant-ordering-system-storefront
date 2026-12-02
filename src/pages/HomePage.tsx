@@ -128,7 +128,7 @@ const HomePage = () => {
         {!isLoading && !isError && shown.length > 0 && (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-[22px] lg:grid-cols-3" data-testid="shop-grid">
             {shown.map((shop) => {
-              const branding = resolveShopBranding(shop.branding);
+              const branding = resolveShopBranding(shop.branding, shop.name);
               const status = statusOf(shop, copy, now);
               const town = shop.address?.city?.trim();
               return (

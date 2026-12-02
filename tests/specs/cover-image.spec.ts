@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 
 const DEFAULT_HERO = 'https://cover.test/platform/default.jpg';
 const DEFAULT_HERO_CARD = 'https://cover.test/platform/default-card.jpg';
@@ -26,6 +26,12 @@ async function mockShop(page: Page, branding: Record<string, unknown> | null) {
   });
 }
 
+const expectGenerated = async (image: Locator, name: string) => {
+  const src = (await image.getAttribute('src')) ?? '';
+  expect(src.startsWith('data:image/svg+xml')).toBe(true);
+  expect(decodeURIComponent(src)).toContain(name);
+};
+
 const svg = (w: number, h: number) =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="red"/></svg>`;
 
@@ -48,12 +54,13 @@ test.describe('Cover image', () => {
     await expect(page.getByTestId('shop-hero-backdrop')).toHaveCount(0);
   });
 
-  test('shows the bundled default when no cover is set', async ({ page }) => {
+  test('shows the generated fallback when no cover is set', async ({ page }) => {
     await mockShop(page, null);
     await page.goto('/shops/test-shop');
-    await expect(page.getByTestId('shop-hero-image')).toHaveAttribute('src', /default-cover/);
+    await expectGenerated(page.getByTestId('shop-hero-image'), 'Test Shop');
     await page.waitForLoadState('networkidle');
     expect(requested.some((u) => u.includes('images.unsplash.com'))).toBe(false);
+    expect(requested.some((u) => u.includes('cover.test'))).toBe(false);
   });
 
   test('shows no banner at all when the shop switched it off, even with a picture uploaded', async ({ page }) => {
@@ -63,7 +70,7 @@ test.describe('Cover image', () => {
     await expect(page.getByTestId('shop-hero')).toHaveCount(0);
     await page.waitForLoadState('networkidle');
     expect(requested.some((u) => u.includes('cover.test'))).toBe(false);
-    await expect(page.locator('img[src*="default-cover"]')).toHaveCount(0);
+    await expect(page.locator('img[src^="data:image/svg+xml"]')).toHaveCount(0);
   });
 
   test('shows no banner when switched off and no picture is uploaded (no default photo either)', async ({ page }) => {
@@ -81,7 +88,7 @@ test.describe('Cover image', () => {
   test('treats an empty cover URL as no cover', async ({ page }) => {
     await mockShop(page, { heroImageUrl: '' });
     await page.goto('/shops/test-shop');
-    await expect(page.getByTestId('shop-hero-image')).toHaveAttribute('src', /default-cover/);
+    await expectGenerated(page.getByTestId('shop-hero-image'), 'Test Shop');
   });
 
   test('is a fixed 3:1 box across the full width on a phone, whatever the picture is (even a broken one)', async ({ page }) => {
@@ -170,16 +177,16 @@ test.describe('Platform default banner', () => {
     await page.route('https://cover.test/**', (r) => r.abort());
   });
 
-  test('shop without its own cover shows the platform default, not the bundled photo', async ({ page }) => {
+  test('shop without its own cover shows the platform default, not the generated fallback', async ({ page }) => {
     await mockShop(page, { heroImageUrl: null, showHero: true, defaultHeroImageUrl: DEFAULT_HERO, defaultHeroCardImageUrl: DEFAULT_HERO_CARD });
     await page.goto('/shops/test-shop');
     await expect(page.getByTestId('shop-hero-image')).toHaveAttribute('src', DEFAULT_HERO);
   });
 
-  test('falls back to the bundled photo when the API sends no default', async ({ page }) => {
+  test('falls back to the generated block when the API sends no default', async ({ page }) => {
     await mockShop(page, { heroImageUrl: null, showHero: true, defaultHeroImageUrl: null, defaultHeroCardImageUrl: null });
     await page.goto('/shops/test-shop');
-    await expect(page.getByTestId('shop-hero-image')).toHaveAttribute('src', /default-cover/);
+    await expectGenerated(page.getByTestId('shop-hero-image'), 'Test Shop');
   });
 
   test("the shop's own cover wins over a platform default", async ({ page }) => {
@@ -199,7 +206,7 @@ test.describe('Platform default banner', () => {
     expect(requested.some((u) => u.includes('platform/default'))).toBe(false);
   });
 
-  test('home page cards use the card variant of the platform default, and own cover / built-in otherwise', async ({ page }) => {
+  test('home page cards use the card variant of the platform default, and own cover / generated block otherwise', async ({ page }) => {
     const shop = (id: string, branding: Record<string, unknown>) => ({
       id, slug: id, name: id, address: { city: null, postcode: null },
       branding: { logoUrl: null, accentColor: null, ...branding },
@@ -224,6 +231,6 @@ test.describe('Platform default banner', () => {
     await expect(cards).toHaveCount(3);
     await expect(cards.nth(0).locator('img[alt=""]').first()).toHaveAttribute('src', DEFAULT_HERO_CARD);
     await expect(cards.nth(1).locator('img[alt=""]').first()).toHaveAttribute('src', OWN_COVER);
-    await expect(cards.nth(2).locator('img[alt=""]').first()).toHaveAttribute('src', /default-cover/);
+    await expectGenerated(cards.nth(2).locator('img[alt=""]').first(), 'with-nothing');
   });
 });

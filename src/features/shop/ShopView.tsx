@@ -109,8 +109,8 @@ const ShopView = () => {
   const resolvedShopId = (shouldFetchBySlug
     ? shopDataBySlug?.id
     : shopDataById?.id) ?? '';
-  const resolvedBranding = resolveShopBranding(resolvedShopData?.branding);
   const shopName = resolvedShopData?.name ?? 'Online Ordering';
+  const resolvedBranding = resolveShopBranding(resolvedShopData?.branding, resolvedShopData?.name ?? '');
 
   // Apply CSS custom properties and get page wrapper style
   const brandStyle = useBrandingStyle(resolvedBranding);
