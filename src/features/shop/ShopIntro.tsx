@@ -20,6 +20,7 @@ interface ShopIntroProps {
   /** A dated closure is active right now: the pill reads closed, whatever the opening hours say */
   closed?: boolean;
   lastOrdersMinutes?: number;
+  canOrderLater?: boolean;
 }
 
 /**
@@ -38,6 +39,7 @@ const ShopIntro: React.FC<ShopIntroProps> = ({
   paused,
   closed,
   lastOrdersMinutes,
+  canOrderLater,
 }) => {
   const place = [address?.street, address?.city].map((p) => p?.trim()).filter(Boolean).join(', ');
 
@@ -77,7 +79,7 @@ const ShopIntro: React.FC<ShopIntroProps> = ({
               overlapsHero ? 'lg:self-start lg:pt-6' : ''
             }`}
           >
-            <ShopStatusBadge copy={copy} openingHours={openingHours} timeZone={timeZone} offline={offline} paused={paused} closed={closed} lastOrdersMinutes={lastOrdersMinutes} />
+            <ShopStatusBadge copy={copy} openingHours={openingHours} timeZone={timeZone} offline={offline} paused={paused} closed={closed} lastOrdersMinutes={lastOrdersMinutes} canOrderLater={canOrderLater} />
           </div>
         </div>
         <div className="pb-5" />

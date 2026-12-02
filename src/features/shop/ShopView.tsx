@@ -540,6 +540,7 @@ const ShopView = () => {
         paused={ordersPaused}
         closed={!!closureNow}
         lastOrdersMinutes={fulfilment?.lastOrdersMinutes}
+        canOrderLater={canOrderLater}
       />
       )}
       {noticeKind && !noticeSeen && (

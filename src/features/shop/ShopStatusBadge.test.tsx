@@ -65,28 +65,45 @@ describe('ShopIntro still uses the badge and has no phone language switcher', ()
     expect(container.textContent).toContain(copy.introOffline);
     expect(container.querySelector('.sm\\:hidden')).toBeNull();
   });
-  it('shows the last-orders countdown and ticks down', () => {
+  const hrs = Object.fromEntries(
+    ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].map((d) => [d, [{ open: '09:00', close: '22:00' }]]),
+  ) as WeeklyHours;
+  const badge = (iso: string, props: { lastOrdersMinutes?: number; canOrderLater?: boolean }) => {
     vi.useFakeTimers();
-    vi.setSystemTime(new Date('2026-10-12T21:20:00Z'));
-    const hrs = Object.fromEntries(
-      ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].map((d) => [d, [{ open: '09:00', close: '22:00' }]]),
-    ) as WeeklyHours;
-    const { container } = render(
-      <ShopStatusBadge copy={copy} openingHours={hrs} timeZone="UTC" lastOrdersMinutes={30} />,
-    );
-    expect(container.textContent).toBe(copy.introLastOrders(10));
+    vi.setSystemTime(new Date(iso));
+    return render(<ShopStatusBadge copy={copy} openingHours={hrs} timeZone="UTC" {...props} />).container;
+  };
+  it('open-order-by', () => {
+    const c = badge('2026-10-12T12:00:00Z', { lastOrdersMinutes: 30 });
+    expect(c.textContent).toBe(copy.introOpenOrderBy('21:30'));
+  });
+  it('open-exact with 0 minutes', () => {
+    expect(badge('2026-10-12T12:00:00Z', { lastOrdersMinutes: 0 }).textContent).toBe(copy.introOpenUntil('22:00'));
+  });
+  it('amber last-orders-soon, ticking down each minute', () => {
+    const c = badge('2026-10-12T21:00:00Z', { lastOrdersMinutes: 10 });
+    expect(c.textContent).toBe(copy.introOpenOrderBy('21:50'));
     act(() => {
-      vi.advanceTimersByTime(5 * 60_000);
+      vi.advanceTimersByTime(25 * 60_000); // 21:25 → 25 min left
     });
-    expect(container.textContent).toBe(copy.introLastOrders(5));
+    expect(c.textContent).toBe(copy.introLastOrdersSoon(25));
+    expect(c.querySelector('span')?.className).toContain('bg-amber-100');
+  });
+  it('amber closing-soon with 0 minutes', () => {
+    const c = badge('2026-10-12T21:48:00Z', { lastOrdersMinutes: 0 });
+    expect(c.textContent).toBe(copy.introClosingSoon(12));
+    expect(c.querySelector('span')?.className).toContain('bg-amber-100');
+  });
+  it('after-last-orders without canOrderLater', () => {
+    const c = badge('2026-10-12T21:40:00Z', { lastOrdersMinutes: 30 });
+    expect(c.textContent).toBe(copy.introOrdersClosed('22:00'));
+    expect(c.querySelector('span')?.className).toContain('bg-gray-100');
+  });
+  it('after-last-orders with canOrderLater', () => {
+    const c = badge('2026-10-12T21:40:00Z', { lastOrdersMinutes: 30, canOrderLater: true });
+    expect(c.textContent).toBe(copy.introOrdersClosedCanOrderLater('22:00'));
   });
   it('without lastOrdersMinutes shows the plain until text', () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date('2026-10-12T21:20:00Z'));
-    const hrs = Object.fromEntries(
-      ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].map((d) => [d, [{ open: '09:00', close: '22:00' }]]),
-    ) as WeeklyHours;
-    const { container } = render(<ShopStatusBadge copy={copy} openingHours={hrs} timeZone="UTC" />);
-    expect(container.textContent).toBe(copy.introOpenUntil('22:00'));
+    expect(badge('2026-10-12T21:40:00Z', {}).textContent).toBe(copy.introOpenUntil('22:00'));
   });
 });

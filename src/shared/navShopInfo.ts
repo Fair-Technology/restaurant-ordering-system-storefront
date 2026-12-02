@@ -9,6 +9,7 @@ export interface NavShopInfo {
   paused?: boolean;
   closed?: boolean;
   lastOrdersMinutes?: number;
+  canOrderLater?: boolean;
 }
 
 /** Reads a shop payload into NavShopInfo, the same way the shop page does for its intro block */
@@ -22,6 +23,7 @@ export function navShopInfo(shop: unknown): NavShopInfo {
     orderLimitReached?: boolean;
     closures?: ShopClosure[];
     fulfilment?: { lastOrdersMinutes?: number };
+    orderSettings?: { scheduledOrders?: boolean };
   };
   return {
     address: s.address,
@@ -31,5 +33,6 @@ export function navShopInfo(shop: unknown): NavShopInfo {
     paused: s.ordersPaused === true || s.orderLimitReached === true,
     closed: !!activeClosure(s.closures, new Date()),
     lastOrdersMinutes: s.fulfilment?.lastOrdersMinutes,
+    canOrderLater: s.orderSettings?.scheduledOrders === true,
   };
 }

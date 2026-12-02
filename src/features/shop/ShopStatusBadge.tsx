@@ -1,7 +1,7 @@
 import React from 'react';
 import type { OrderCopy } from '../../utils/orderCopy';
 import { useLastOrdersTick } from '../../hooks/useLastOrdersTick';
-import { openState, lastOrdersCountdown, type WeeklyHours } from '../../utils/openingHours';
+import { openState, lastOrdersPillStatus, type WeeklyHours } from '../../utils/openingHours';
 
 export interface ShopStatusBadgeProps {
   copy: OrderCopy;
@@ -16,6 +16,8 @@ export interface ShopStatusBadgeProps {
   closed?: boolean;
   /** Orders stop this many minutes before closing; drives the "last orders in N min" countdown */
   lastOrdersMinutes?: number;
+  /** Scheduled orders are on: picks the "not orderable right now" wording once last orders has passed */
+  canOrderLater?: boolean;
 }
 
 const pill = 'inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-semibold';
@@ -24,8 +26,11 @@ const pill = 'inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-semib
  * ShopStatusBadge — the open / closed / ordering-paused / offline pill. Shared by the banner's
  * shop intro and the compact top bar, so both always say the same thing.
  */
-const ShopStatusBadge: React.FC<ShopStatusBadgeProps> = ({ copy, openingHours, timeZone, offline, paused, closed, lastOrdersMinutes }) => {
-  const now = useLastOrdersTick(!!lastOrdersMinutes);
+const ShopStatusBadge: React.FC<ShopStatusBadgeProps> = ({ copy, openingHours, timeZone, offline, paused, closed, lastOrdersMinutes, canOrderLater }) => {
+  const now = new Date();
+  const pillStatus =
+    openingHours && lastOrdersMinutes !== undefined ? lastOrdersPillStatus(openingHours, now, timeZone, lastOrdersMinutes) : null;
+  useLastOrdersTick(!offline && !paused && !closed && pillStatus !== null && pillStatus.kind !== 'round-the-clock');
   if (offline) {
     return (
       <span className={`${pill} bg-gray-100 text-gray-700`}>
@@ -52,16 +57,52 @@ const ShopStatusBadge: React.FC<ShopStatusBadgeProps> = ({ copy, openingHours, t
   }
   const status = openingHours ? openState(openingHours, now, timeZone) : null;
   if (!status) return null;
-  const lastOrders = openingHours ? lastOrdersCountdown(openingHours, lastOrdersMinutes, now, timeZone) : null;
-  return status.open ? (
-    <span className={`${pill} bg-[#e6f3ea] text-[#1d5a32]`}>
-      <span className="h-2 w-2 rounded-full bg-[#2f8a4c]" aria-hidden="true" />
-      {lastOrders !== null ? copy.introLastOrders(lastOrders) : status.until ? copy.introOpenUntil(status.until) : copy.introOpen}
-    </span>
-  ) : (
-    <span className={`${pill} bg-gray-100 text-gray-700`}>
-      <span className="h-2 w-2 rounded-full bg-gray-400" aria-hidden="true" />
-      {copy.introClosedNow}
+  if (!status.open) {
+    return (
+      <span className={`${pill} bg-gray-100 text-gray-700`}>
+        <span className="h-2 w-2 rounded-full bg-gray-400" aria-hidden="true" />
+        {copy.introClosedNow}
+      </span>
+    );
+  }
+  let tone: 'open' | 'amber' | 'neutral' = 'open';
+  let text = status.until ? copy.introOpenUntil(status.until) : copy.introOpen;
+  if (pillStatus) {
+    const s = pillStatus;
+    switch (s.kind) {
+      case 'open-exact':
+        text = copy.introOpenUntil(s.time!);
+        break;
+      case 'open-order-by':
+        text = copy.introOpenOrderBy(s.time!);
+        break;
+      case 'closing-soon':
+        text = copy.introClosingSoon(s.minutesLeft!);
+        tone = 'amber';
+        break;
+      case 'last-orders-soon':
+        text = copy.introLastOrdersSoon(s.minutesLeft!);
+        tone = 'amber';
+        break;
+      case 'after-last-orders':
+        text = canOrderLater ? copy.introOrdersClosedCanOrderLater(s.time!) : copy.introOrdersClosed(s.time!);
+        tone = 'neutral';
+        break;
+      case 'round-the-clock':
+        text = copy.introOpen;
+        break;
+    }
+  }
+  const [box, dot] =
+    tone === 'amber'
+      ? ['bg-amber-100 text-amber-800', 'bg-amber-600']
+      : tone === 'neutral'
+        ? ['bg-gray-100 text-gray-700', 'bg-gray-400']
+        : ['bg-[#e6f3ea] text-[#1d5a32]', 'bg-[#2f8a4c]'];
+  return (
+    <span className={`${pill} ${box}`}>
+      <span className={`h-2 w-2 rounded-full ${dot}`} aria-hidden="true" />
+      {text}
     </span>
   );
 };

@@ -122,7 +122,11 @@ export interface OrderCopy {
   dishViewCart: (n: number) => string;
   introOpen: string;
   introOpenUntil: (time: string) => string;
-  introLastOrders: (minutes: number) => string;
+  introOpenOrderBy: (time: string) => string;
+  introClosingSoon: (minutes: number) => string;
+  introLastOrdersSoon: (minutes: number) => string;
+  introOrdersClosed: (time: string) => string;
+  introOrdersClosedCanOrderLater: (time: string) => string;
   introClosedNow: string;
   introOffline: string;
   introPaused: string;
@@ -489,7 +493,11 @@ const en: OrderCopy = {
   dishViewCart: (n) => `View cart (${n})`,
   introOpen: 'Open now · 24 hours',
   introOpenUntil: (t) => `Open now · until ${t}`,
-  introLastOrders: (m) => `Open now · last orders in ${m} min`,
+  introOpenOrderBy: (t) => `Open now · order by ${t}`,
+  introClosingSoon: (n) => `Closing in ${n} min`,
+  introLastOrdersSoon: (n) => `Last orders in ${n} min`,
+  introOrdersClosed: (t) => `Not taking orders · closes ${t}`,
+  introOrdersClosedCanOrderLater: (t) => `Not orderable right now · closes ${t}`,
   introClosedNow: 'Closed right now',
   introOffline: 'Offline',
   introPaused: 'Ordering paused',
@@ -864,7 +872,11 @@ const de: OrderCopy = {
   dishViewCart: (n) => `Warenkorb ansehen (${n})`,
   introOpen: 'Jetzt geöffnet · rund um die Uhr',
   introOpenUntil: (t) => `Jetzt geöffnet · bis ${t} Uhr`,
-  introLastOrders: (m) => `Jetzt geöffnet · letzte Bestellung in ${m} Min.`,
+  introOpenOrderBy: (t) => `Jetzt geöffnet · Bestellung bis ${t} Uhr`,
+  introClosingSoon: (n) => `Schließt in ${n} Min.`,
+  introLastOrdersSoon: (n) => `Letzte Bestellung in ${n} Min.`,
+  introOrdersClosed: (t) => `Bestellungen geschlossen · schließt um ${t}`,
+  introOrdersClosedCanOrderLater: (t) => `Jetzt bestellen nicht mehr möglich · schließt um ${t}`,
   introClosedNow: 'Gerade geschlossen',
   introOffline: 'Offline',
   introPaused: 'Bestellungen pausiert',

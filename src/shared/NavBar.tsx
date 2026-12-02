@@ -155,6 +155,7 @@ const NavBar: React.FC<NavBarProps> = ({
       paused={shopInfo?.paused}
       closed={shopInfo?.closed}
       lastOrdersMinutes={shopInfo?.lastOrdersMinutes}
+      canOrderLater={shopInfo?.canOrderLater}
     />
   );
   // The name is the page's <h1> in the compact bar; a logo that carries the name hides it visually only
