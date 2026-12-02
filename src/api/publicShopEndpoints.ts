@@ -21,6 +21,8 @@ export interface PublicShopSummary {
   openingHours: WeeklyHours;
   timezone: string;
   ordersPaused: boolean;
+  /** Orders stop this many minutes before closing */
+  lastOrdersMinutes?: number;
   closures: ShopClosure[];
 }
 

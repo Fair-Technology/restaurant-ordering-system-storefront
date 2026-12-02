@@ -281,3 +281,37 @@ export function closedCheckoutLines(
   }
   return lines;
 }
+
+/** The countdown pill appears this many minutes before last orders. */
+export const LAST_ORDERS_WINDOW_MINUTES = 30;
+
+/**
+ * Minutes left until last orders (closing time minus `lastOrdersMinutes`) while the shop is open
+ * and that moment is within LAST_ORDERS_WINDOW_MINUTES; otherwise null (not open, round-the-clock,
+ * no cutoff configured, too early, or the cutoff has already passed). Rounded up, so it never
+ * shows 0.
+ */
+export function lastOrdersCountdown(
+  hours: WeeklyHours,
+  lastOrdersMinutes: number | undefined,
+  now: Date = new Date(),
+  timeZone?: string,
+): number | null {
+  if (!lastOrdersMinutes || lastOrdersMinutes <= 0) return null;
+  const state = openState(hours, now, timeZone);
+  if (!state.open || !state.until) return null;
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone,
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(now);
+  const get = (t: string) => Number(parts.find((p) => p.type === t)?.value ?? 0);
+  const nowSec = get('hour') * 3600 + get('minute') * 60 + get('second');
+  let closeSec = toMinutes(state.until) * 60;
+  if (closeSec <= nowSec) closeSec += 86400; // closes after midnight
+  const remaining = (closeSec - lastOrdersMinutes * 60 - nowSec) / 60;
+  if (remaining <= 0 || remaining > LAST_ORDERS_WINDOW_MINUTES) return null;
+  return Math.ceil(remaining);
+}

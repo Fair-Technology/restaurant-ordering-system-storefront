@@ -295,6 +295,7 @@ export interface CustomerDocumentArg extends CustomerOrderArg {
 export interface ShopFulfilment {
   modes: FulfilmentMode[];
   prepMinutes: Record<FulfilmentMode, number>;
+  lastOrdersMinutes?: number;
   delivery?: { zones: DeliveryZoneDto[]; hours?: WeeklyHours | null } | null;
 }
 
