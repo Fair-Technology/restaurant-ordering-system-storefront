@@ -16,6 +16,10 @@ export interface SiteCopy {
   homeOpen: string;
   homeOpenUntil: (time: string) => string;
   homeClosed: string;
+  homeClosedNext: (time: string) => string;
+  homeClosedNextDay: (day: string, time: string) => string;
+  homeClosedNoNext: string;
+  homeDayShort: Record<'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun', string>;
   homePaused: string;
   shopMissingTitle: string;
   shopMissingText: string;
@@ -55,9 +59,13 @@ const en: SiteCopy = {
   homeError: 'The restaurants could not be loaded. Please try again shortly.',
   homeEmpty: 'No restaurants yet.',
   homeNoMatch: (q) => `No restaurant matches “${q}”.`,
-  homeOpen: 'Open now',
-  homeOpenUntil: (t) => `Open until ${t}`,
+  homeOpen: 'Open now · 24 hours',
+  homeOpenUntil: (t) => `Open now · until ${t}`,
   homeClosed: 'Closed right now',
+  homeClosedNext: (t) => `Closed · opens at ${t}`,
+  homeClosedNextDay: (d, t) => `Closed · opens ${d} ${t}`,
+  homeClosedNoNext: 'Closed',
+  homeDayShort: { mon: 'Mon', tue: 'Tue', wed: 'Wed', thu: 'Thu', fri: 'Fri', sat: 'Sat', sun: 'Sun' },
   homePaused: 'Ordering paused',
   shopMissingTitle: 'We can’t find this restaurant',
   shopMissingText:
@@ -97,9 +105,13 @@ const de: SiteCopy = {
   homeError: 'Die Restaurants konnten nicht geladen werden. Bitte versuchen Sie es gleich noch einmal.',
   homeEmpty: 'Noch keine Restaurants.',
   homeNoMatch: (q) => `Kein Restaurant passt zu „${q}“.`,
-  homeOpen: 'Jetzt geöffnet',
-  homeOpenUntil: (t) => `Geöffnet bis ${t}`,
+  homeOpen: 'Jetzt geöffnet · rund um die Uhr',
+  homeOpenUntil: (t) => `Jetzt geöffnet · bis ${t} Uhr`,
   homeClosed: 'Gerade geschlossen',
+  homeClosedNext: (t) => `Geschlossen · öffnet um ${t}`,
+  homeClosedNextDay: (d, t) => `Geschlossen · öffnet ${d} ${t}`,
+  homeClosedNoNext: 'Geschlossen',
+  homeDayShort: { mon: 'Mo', tue: 'Di', wed: 'Mi', thu: 'Do', fri: 'Fr', sat: 'Sa', sun: 'So' },
   homePaused: 'Bestellungen pausiert',
   shopMissingTitle: 'Dieses Restaurant finden wir nicht',
   shopMissingText:
