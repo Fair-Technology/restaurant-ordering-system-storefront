@@ -228,7 +228,7 @@ const CustomerOrderPage: React.FC = () => {
     } else if (order.state === 'REFUNDED') {
       if (order.cancellationReason) {
         title = copy.statusCancelledByRestaurant;
-        subtitle = copy.rejectReason[order.cancellationReason];
+        subtitle = order.cancellationReason === 'other' ? null : copy.rejectReason[order.cancellationReason];
       } else {
         title = order.refundFailed ? copy.statusRefundFailed : copy.statusRefunded;
         subtitle = order.refundFailed ? null : copy.statusRefundedHint(order.shopName);
