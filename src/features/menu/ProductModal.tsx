@@ -590,7 +590,7 @@ const ProductModal: React.FC<ProductModalProps> = ({
       <fieldset id="dish-variant" className="flex flex-col gap-3">
         <div className="flex items-center gap-2.5">
           <legend className="float-left text-[17px] font-bold">{variantGroup.label}</legend>
-          <span className="text-[13px] text-gray-600">{copy.productOptional}</span>
+          <span className="text-[13px] text-gray-600">{copy.productChooseOne}</span>
         </div>
         <div className={grid ? 'grid grid-cols-3 gap-2.5' : 'flex flex-col gap-2'}>
           {variantGroup.variants.map((variant) => (
