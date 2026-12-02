@@ -1,12 +1,15 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render } from '@testing-library/react';
 import ShopStatusBadge from './ShopStatusBadge';
 import ShopIntro from './ShopIntro';
 import { orderCopy } from '../../utils/orderCopy';
 import type { WeeklyHours } from '../../utils/openingHours';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 const copy = orderCopy('en');
 const allDay: WeeklyHours = Object.fromEntries(
   ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].map((d) => [d, [{ open: '00:00', close: '00:00' }]]),
@@ -17,6 +20,15 @@ describe('ShopStatusBadge', () => {
   it('open now', () => {
     const { container } = render(<ShopStatusBadge copy={copy} openingHours={allDay} />);
     expect(container.textContent).toBe(copy.introOpen);
+  });
+  it('open now with a closing time', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-10-12T12:00:00Z'));
+    const daytime = Object.fromEntries(
+      ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].map((d) => [d, [{ open: '09:00', close: '22:00' }]]),
+    ) as WeeklyHours;
+    const { container } = render(<ShopStatusBadge copy={copy} openingHours={daytime} timeZone="UTC" />);
+    expect(container.textContent).toBe(copy.introOpenUntil('22:00'));
   });
   it('closed by opening hours', () => {
     const { container } = render(<ShopStatusBadge copy={copy} openingHours={never} />);

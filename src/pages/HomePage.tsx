@@ -8,21 +8,25 @@ import PlatformHeader from '../shared/PlatformHeader';
 import { COVER_IMAGE } from '../constants/image-shapes';
 import { shopCoverSrcSet, shopLogoSrcSet } from '../utils/imageVariants';
 import { resolveShopBranding } from '../utils/branding';
-import { openState, activeClosure } from '../utils/openingHours';
+import { openState, nextOpening, activeClosure } from '../utils/openingHours';
 import { useAppSelector } from '../store/hooks';
 import { currentChoice, pageLanguageOf } from '../utils/pageLanguage';
 import { filterShopsByQuery } from '../utils/search';
 import { siteCopy, PLATFORM_NAME, type SiteCopy } from '../utils/siteCopy';
 
 /** Ordering paused / open / closed as a small pill. Offline shops never reach this list: the server leaves them out. */
-function statusOf(shop: PublicShopSummary, copy: SiteCopy): { text: string; open: boolean } | null {
+export function statusOf(shop: PublicShopSummary, copy: SiteCopy): { text: string; open: boolean } | null {
   if (shop.ordersPaused) return { text: copy.homePaused, open: false };
   if (activeClosure(shop.closures, new Date())) return { text: copy.homeClosed, open: false };
   const hours = shop.openingHours;
   if (!hours || Object.keys(hours).length === 0) return null;
-  const s = openState(hours, new Date(), shop.timezone);
-  if (!s.open) return { text: copy.homeClosed, open: false };
-  return { text: s.until ? copy.homeOpenUntil(s.until) : copy.homeOpen, open: true };
+  const now = new Date();
+  const s = openState(hours, now, shop.timezone);
+  if (s.open) return { text: s.until ? copy.homeOpenUntil(s.until) : copy.homeOpen, open: true };
+  const next = nextOpening(hours, now, shop.timezone);
+  if (!next) return { text: copy.homeClosedNoNext, open: false };
+  if (next.inDays === 0) return { text: copy.homeClosedNext(next.time), open: false };
+  return { text: copy.homeClosedNextDay(copy.homeDayShort[next.day], next.time), open: false };
 }
 
 /**
