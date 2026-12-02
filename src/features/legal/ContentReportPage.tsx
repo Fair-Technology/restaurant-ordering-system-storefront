@@ -66,6 +66,10 @@ const ContentReportPage: React.FC = () => {
   const [contentUrl, setContentUrl] = useState('');
   const [reporterName, setReporterName] = useState('');
   const [reporterEmail, setReporterEmail] = useState('');
+  // Honeypot: only ever set by the invisible input; stays '' for real users.
+  const [website, setWebsite] = useState('');
+  // Captured once when the form mounts; the backend uses it to reject too-fast (bot) submissions.
+  const [formRenderedAt] = useState(() => new Date().toISOString());
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<ReportField, string>>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<SubmitContentReportResponse | null>(null);
@@ -129,6 +133,8 @@ const ContentReportPage: React.FC = () => {
       shopId: shop.id,
       category: category as ReportCategory,
       reason: reason.trim(),
+      website,
+      formRenderedAt,
     };
     const url = contentUrl.trim();
     if (url) body.contentUrl = url;
@@ -228,6 +234,22 @@ const ContentReportPage: React.FC = () => {
                 onSubmit={onSubmit}
                 className="rounded-[18px] border border-[#efe7de] bg-[#faf6f1] p-6 sm:p-7"
               >
+                {/* Honeypot: invisible to real users, left blank. A filled value marks the submission as a bot. */}
+                <div
+                  aria-hidden="true"
+                  style={{ position: 'absolute', left: '-9999px', top: 'auto', width: '1px', height: '1px', overflow: 'hidden' }}
+                >
+                  <label htmlFor="report-website">Website</label>
+                  <input
+                    id="report-website"
+                    type="text"
+                    name="website"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    value={website}
+                    onChange={(e) => setWebsite(e.target.value)}
+                  />
+                </div>
                 {formError && (
                   <p
                     role="alert"

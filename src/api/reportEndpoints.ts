@@ -13,6 +13,8 @@ export interface SubmitContentReportRequest {
   contentUrl?: string;
   reporterName?: string;
   reporterEmail?: string;
+  website?: string;
+  formRenderedAt?: string;
 }
 
 export interface SubmitContentReportResponse {
