@@ -282,36 +282,92 @@ export function closedCheckoutLines(
   return lines;
 }
 
-/** The countdown pill appears this many minutes before last orders. */
+/** The amber warning starts this many minutes before last orders. */
 export const LAST_ORDERS_WINDOW_MINUTES = 30;
 
+export type LastOrdersPillKind =
+  | 'open-exact' // lastOrdersMinutes === 0, > 30 min left
+  | 'open-order-by' // lastOrdersMinutes > 0, > 30 min left
+  | 'closing-soon' // lastOrdersMinutes === 0, <= 30 min left — AMBER
+  | 'last-orders-soon' // lastOrdersMinutes > 0, <= 30 min left — AMBER
+  | 'after-last-orders' // cutoff passed, still before raw closing
+  | 'round-the-clock';
+
+export interface LastOrdersPillStatus {
+  kind: LastOrdersPillKind;
+  /** 'closing-soon' | 'last-orders-soon' only. Rounded UP, minimum 1. */
+  minutesLeft?: number;
+  /** HH:MM in the shop's timezone. 'open-exact'/'open-order-by' → lastOrderAt. 'after-last-orders' → the raw closing time. */
+  time?: string;
+}
+
 /**
- * Minutes left until last orders (closing time minus `lastOrdersMinutes`) while the shop is open
- * and that moment is within LAST_ORDERS_WINDOW_MINUTES; otherwise null (not open, round-the-clock,
- * no cutoff configured, too early, or the cutoff has already passed). Rounded up, so it never
- * shows 0.
+ * Open/last-orders pill state in `timeZone`, given weekly `hours`, `now` and the shop's
+ * `lastOrdersMinutes`. Returns null when the shop is not open by hours at all right now —
+ * callers keep their existing closed/next-opening text for that case.
  */
-export function lastOrdersCountdown(
+export function lastOrdersPillStatus(
   hours: WeeklyHours,
-  lastOrdersMinutes: number | undefined,
-  now: Date = new Date(),
-  timeZone?: string,
-): number | null {
-  if (!lastOrdersMinutes || lastOrdersMinutes <= 0) return null;
-  const state = openState(hours, now, timeZone);
-  if (!state.open || !state.until) return null;
+  now: Date,
+  timeZone: string | undefined,
+  lastOrdersMinutes: number,
+): LastOrdersPillStatus | null {
   const parts = new Intl.DateTimeFormat('en-GB', {
     timeZone,
+    weekday: 'short',
     hour: '2-digit',
     minute: '2-digit',
-    second: '2-digit',
     hourCycle: 'h23',
   }).formatToParts(now);
-  const get = (t: string) => Number(parts.find((p) => p.type === t)?.value ?? 0);
-  const nowSec = get('hour') * 3600 + get('minute') * 60 + get('second');
-  let closeSec = toMinutes(state.until) * 60;
-  if (closeSec <= nowSec) closeSec += 86400; // closes after midnight
-  const remaining = (closeSec - lastOrdersMinutes * 60 - nowSec) / 60;
-  if (remaining <= 0 || remaining > LAST_ORDERS_WINDOW_MINUTES) return null;
-  return Math.ceil(remaining);
+  const day = (parts.find((p) => p.type === 'weekday')?.value ?? '').toLowerCase().slice(0, 3) as WeekDay;
+  const idx = WEEK_DAYS.indexOf(day);
+  if (idx < 0) return null;
+  const minutes = toMinutes(`${parts.find((p) => p.type === 'hour')?.value}:${parts.find((p) => p.type === 'minute')?.value}`);
+  const { y, m, day: d } = calendarParts(now, timeZone);
+
+  // Absolute instant of `close` (HH:MM) on today's date (+ `plusDays`) in the shop's zone
+  const closeInstant = (close: string, plusDays: number): Date => {
+    const anchor = new Date(Date.UTC(y, m - 1, d) + plusDays * 86_400_000);
+    const [hh, mm] = close.split(':').map(Number);
+    return zonedTimeToUtc(anchor.getUTCFullYear(), anchor.getUTCMonth() + 1, anchor.getUTCDate(), hh || 0, mm || 0, timeZone);
+  };
+
+  let closeAt: Date | null = null;
+  let closeText = '';
+  // A window from yesterday that runs past midnight: closes today
+  for (const s of hours[WEEK_DAYS[(idx + 6) % 7]] ?? []) {
+    if (toMinutes(s.close) < toMinutes(s.open) && minutes < toMinutes(s.close)) {
+      closeAt = closeInstant(s.close, 0);
+      closeText = s.close;
+      break;
+    }
+  }
+  if (!closeAt) {
+    for (const s of hours[day] ?? []) {
+      const o = toMinutes(s.open);
+      const c = toMinutes(s.close);
+      if (o === c) return { kind: 'round-the-clock' };
+      if (c < o ? minutes >= o : minutes >= o && minutes < c) {
+        closeAt = closeInstant(s.close, c < o ? 1 : 0);
+        closeText = s.close;
+        break;
+      }
+    }
+  }
+  if (!closeAt) return null;
+
+  const hhmm = (instant: Date) =>
+    new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(instant);
+  const lastOrderAt = new Date(closeAt.getTime() - lastOrdersMinutes * 60_000);
+  const msLeft = lastOrderAt.getTime() - now.getTime();
+  if (msLeft > LAST_ORDERS_WINDOW_MINUTES * 60_000) {
+    return { kind: lastOrdersMinutes === 0 ? 'open-exact' : 'open-order-by', time: hhmm(lastOrderAt) };
+  }
+  if (msLeft > 0) {
+    return {
+      kind: lastOrdersMinutes === 0 ? 'closing-soon' : 'last-orders-soon',
+      minutesLeft: Math.max(1, Math.ceil(msLeft / 60_000)),
+    };
+  }
+  return { kind: 'after-last-orders', time: closeText || hhmm(closeAt) };
 }

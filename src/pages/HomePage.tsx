@@ -8,28 +8,52 @@ import PlatformHeader from '../shared/PlatformHeader';
 import { COVER_IMAGE } from '../constants/image-shapes';
 import { shopCoverSrcSet, shopLogoSrcSet } from '../utils/imageVariants';
 import { resolveShopBranding } from '../utils/branding';
-import { openState, nextOpening, activeClosure, lastOrdersCountdown } from '../utils/openingHours';
+import { nextOpening, activeClosure, lastOrdersPillStatus } from '../utils/openingHours';
 import { useLastOrdersTick } from '../hooks/useLastOrdersTick';
 import { useAppSelector } from '../store/hooks';
 import { currentChoice, pageLanguageOf } from '../utils/pageLanguage';
 import { filterShopsByQuery } from '../utils/search';
 import { siteCopy, PLATFORM_NAME, type SiteCopy } from '../utils/siteCopy';
 
+export type StatusTone = 'open' | 'amber' | 'neutral';
+
 /** Ordering paused / open / closed as a small pill. Offline shops never reach this list: the server leaves them out. */
-export function statusOf(shop: PublicShopSummary, copy: SiteCopy, now: Date = new Date()): { text: string; open: boolean } | null {
-  if (shop.ordersPaused) return { text: copy.homePaused, open: false };
-  if (activeClosure(shop.closures, now)) return { text: copy.homeClosed, open: false };
+export function statusOf(shop: PublicShopSummary, copy: SiteCopy, now: Date = new Date()): { text: string; tone: StatusTone } | null {
+  if (shop.ordersPaused) return { text: copy.homePaused, tone: 'neutral' };
+  if (activeClosure(shop.closures, now)) return { text: copy.homeClosed, tone: 'neutral' };
   const hours = shop.openingHours;
   if (!hours || Object.keys(hours).length === 0) return null;
-  const s = openState(hours, now, shop.timezone);
-  const lastOrders = lastOrdersCountdown(hours, shop.lastOrdersMinutes, now, shop.timezone);
-  if (lastOrders !== null) return { text: copy.homeLastOrders(lastOrders), open: true };
-  if (s.open) return { text: s.until ? copy.homeOpenUntil(s.until) : copy.homeOpen, open: true };
+  const s = lastOrdersPillStatus(hours, now, shop.timezone, shop.lastOrdersMinutes ?? 0);
+  if (s) {
+    switch (s.kind) {
+      case 'open-exact':
+        return { text: copy.homeOpenUntil(s.time!), tone: 'open' };
+      case 'open-order-by':
+        return { text: copy.homeOpenOrderBy(s.time!), tone: 'open' };
+      case 'closing-soon':
+        return { text: copy.homeClosingSoon(s.minutesLeft!), tone: 'amber' };
+      case 'last-orders-soon':
+        return { text: copy.homeLastOrdersSoon(s.minutesLeft!), tone: 'amber' };
+      case 'after-last-orders':
+        return { text: copy.homeOrdersClosed(s.time!), tone: 'neutral' };
+      case 'round-the-clock':
+        return { text: copy.homeOpen, tone: 'open' };
+    }
+  }
   const next = nextOpening(hours, now, shop.timezone);
-  if (!next) return { text: copy.homeClosedNoNext, open: false };
-  if (next.inDays === 0) return { text: copy.homeClosedNext(next.time), open: false };
-  return { text: copy.homeClosedNextDay(copy.homeDayShort[next.day], next.time), open: false };
+  if (!next) return { text: copy.homeClosedNoNext, tone: 'neutral' };
+  if (next.inDays === 0) return { text: copy.homeClosedNext(next.time), tone: 'neutral' };
+  return { text: copy.homeClosedNextDay(copy.homeDayShort[next.day], next.time), tone: 'neutral' };
 }
+
+/** A pill whose text can still change with time: hours-based open states other than round-the-clock. */
+const needsTick = (shop: PublicShopSummary, now: Date): boolean => {
+  if (shop.ordersPaused || activeClosure(shop.closures, now)) return false;
+  const hours = shop.openingHours;
+  if (!hours || Object.keys(hours).length === 0) return false;
+  const s = lastOrdersPillStatus(hours, now, shop.timezone, shop.lastOrdersMinutes ?? 0);
+  return s !== null && s.kind !== 'round-the-clock';
+};
 
 /**
  * HomePage — the platform's list of restaurants. A beige head with the title and a search field
@@ -41,10 +65,11 @@ const HomePage = () => {
   const storedLanguage = useAppSelector((state) => state.shop.menuLanguage);
   const copy = siteCopy(pageLanguageOf(currentChoice(storedLanguage, navigator.language)));
   const [query, setQuery] = useState('');
-  const now = useLastOrdersTick();
 
   const shops = useMemo(() => data?.shops ?? [], [data]);
   const shown = useMemo(() => filterShopsByQuery(shops, query), [shops, query]);
+  const now = new Date();
+  useLastOrdersTick(shown.some((shop) => needsTick(shop, now)));
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-white text-gray-900">
@@ -148,10 +173,19 @@ const HomePage = () => {
                       {status && (
                         <span
                           className={`inline-flex items-center gap-1.5 self-start rounded-full px-2.5 py-0.5 text-xs font-semibold sm:text-[13px] ${
-                            status.open ? 'bg-[#e6f3ea] text-[#1d5a32]' : 'bg-[#f1ede8] text-[#4a413b]'
+                            status.tone === 'open'
+                              ? 'bg-[#e6f3ea] text-[#1d5a32]'
+                              : status.tone === 'amber'
+                                ? 'bg-amber-100 text-amber-800'
+                                : 'bg-[#f1ede8] text-[#4a413b]'
                           }`}
                         >
-                          <span className={`h-[7px] w-[7px] rounded-full ${status.open ? 'bg-[#2f8a4c]' : 'bg-[#9a8f86]'}`} aria-hidden="true" />
+                          <span
+                            className={`h-[7px] w-[7px] rounded-full ${
+                              status.tone === 'open' ? 'bg-[#2f8a4c]' : status.tone === 'amber' ? 'bg-amber-600' : 'bg-[#9a8f86]'
+                            }`}
+                            aria-hidden="true"
+                          />
                           {status.text}
                         </span>
                       )}

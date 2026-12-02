@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lastOrdersCountdown, closedCheckoutLines, closureReopenText, nextOpeningAfterClosure, type ShopClosure, type WeeklyHours } from './openingHours';
+import { lastOrdersPillStatus, closedCheckoutLines, closureReopenText, nextOpeningAfterClosure, type ShopClosure, type WeeklyHours } from './openingHours';
 
 const TZ = 'Europe/Berlin';
 const EVENING = [{ open: '17:00', close: '22:00' }];
@@ -178,28 +178,46 @@ describe('closedCheckoutLines', () => {
   });
 });
 
-describe('lastOrdersCountdown', () => {
+describe('lastOrdersPillStatus', () => {
   // HOURS: 17:00–22:00 daily, Berlin (CEST, UTC+2). 22:00 Berlin = 20:00Z.
   const at = (iso: string) => new Date(iso);
-  it('counts down inside the window, rounded up', () => {
-    // 21:20:30 Berlin, last orders 21:30 → 9.5 min → 10
-    expect(lastOrdersCountdown(HOURS, 30, at('2026-10-12T19:20:30Z'), TZ)).toBe(10);
+  const st = (iso: string, mins: number, h: WeeklyHours = HOURS) => lastOrdersPillStatus(h, at(iso), TZ, mins);
+  it('open-exact: lastOrdersMinutes 0, far from closing', () => {
+    expect(st('2026-10-12T16:00:00Z', 0)).toEqual({ kind: 'open-exact', time: '22:00' }); // 18:00
   });
-  it('is null when too early, after the cutoff, closed, or no cutoff set', () => {
-    expect(lastOrdersCountdown(HOURS, 30, at('2026-10-12T18:00:00Z'), TZ)).toBeNull(); // 20:00, 90 min away
-    expect(lastOrdersCountdown(HOURS, 30, at('2026-10-12T19:45:00Z'), TZ)).toBeNull(); // 21:45, past 21:30
-    expect(lastOrdersCountdown(HOURS, 30, at('2026-10-12T10:00:00Z'), TZ)).toBeNull(); // closed
-    expect(lastOrdersCountdown(HOURS, 0, at('2026-10-12T19:20:00Z'), TZ)).toBeNull();
-    expect(lastOrdersCountdown(HOURS, undefined, at('2026-10-12T19:20:00Z'), TZ)).toBeNull();
+  it('open-order-by: lastOrdersMinutes > 0, far from last orders', () => {
+    expect(st('2026-10-12T16:00:00Z', 10)).toEqual({ kind: 'open-order-by', time: '21:50' });
   });
-  it('handles a close after midnight', () => {
-    const late: WeeklyHours = { mon: [{ open: '18:00', close: '01:00' }] };
-    // Mon 23:50 Berlin, last orders 00:30 → 40 min: outside window; 00:10 Tue is yesterday's window
-    expect(lastOrdersCountdown(late, 30, at('2026-10-12T21:50:00Z'), TZ)).toBeNull();
-    expect(lastOrdersCountdown(late, 30, at('2026-10-12T22:20:00Z'), TZ)).toBe(10); // Tue 00:20 → cutoff 00:30
+  it('closing-soon (amber) with 0 minutes', () => {
+    expect(st('2026-10-12T19:48:00Z', 0)).toEqual({ kind: 'closing-soon', minutesLeft: 12 });
   });
-  it('is null for round-the-clock days', () => {
-    const all: WeeklyHours = { mon: [{ open: '00:00', close: '00:00' }] };
-    expect(lastOrdersCountdown(all, 30, at('2026-10-12T10:00:00Z'), TZ)).toBeNull();
+  it('last-orders-soon (amber) with minutes > 0', () => {
+    expect(st('2026-10-12T19:28:00Z', 10)).toEqual({ kind: 'last-orders-soon', minutesLeft: 22 }); // 21:28 Berlin, cutoff 21:50
+  });
+  it('30 minutes to go is already amber; one second more is not', () => {
+    expect(st('2026-10-12T19:30:00Z', 0)).toEqual({ kind: 'closing-soon', minutesLeft: 30 });
+    expect(st('2026-10-12T19:29:59Z', 0)?.kind).toBe('open-exact');
+  });
+  it('exactly at lastOrderAt is already after-last-orders, showing the raw closing time', () => {
+    expect(st('2026-10-12T19:50:00Z', 10)).toEqual({ kind: 'after-last-orders', time: '22:00' });
+    expect(st('2026-10-12T19:55:00Z', 10)).toEqual({ kind: 'after-last-orders', time: '22:00' });
+  });
+  it('rounds minutes up: 29s left reads 1 min', () => {
+    expect(st('2026-10-12T19:59:31Z', 0)).toEqual({ kind: 'closing-soon', minutesLeft: 1 });
+  });
+  it('window spanning midnight: Fri 23:00–02:00, Sat 01:50 Berlin, last orders 20 min → after-last-orders 02:00', () => {
+    const late: WeeklyHours = { fri: [{ open: '23:00', close: '02:00' }] };
+    expect(st('2026-10-16T23:50:00Z', 20, late)).toEqual({ kind: 'after-last-orders', time: '02:00' }); // Sat 01:50
+    expect(st('2026-10-16T23:20:00Z', 20, late)).toEqual({ kind: 'last-orders-soon', minutesLeft: 20 }); // Sat 01:20, cutoff 01:40
+  });
+  it('midnight-spanning window on its starting evening: order-by time past midnight', () => {
+    const late: WeeklyHours = { fri: [{ open: '18:00', close: '02:00' }] };
+    expect(st('2026-10-16T16:00:00Z', 30, late)).toEqual({ kind: 'open-order-by', time: '01:30' }); // Fri 18:00
+  });
+  it('round-the-clock ignores lastOrdersMinutes', () => {
+    expect(st('2026-10-12T10:00:00Z', 30, { mon: [{ open: '00:00', close: '00:00' }] })).toEqual({ kind: 'round-the-clock' });
+  });
+  it('null when not open by hours', () => {
+    expect(st('2026-10-12T10:00:00Z', 30)).toBeNull();
   });
 });

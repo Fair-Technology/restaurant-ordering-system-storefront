@@ -22,14 +22,14 @@ describe('HomePage statusOf', () => {
     at('2026-10-12T10:00:00+02:00');
     expect(statusOf(shop({ openingHours: every({ open: '09:00', close: '22:00' }) }), copy)).toEqual({
       text: copy.homeOpenUntil('22:00'),
-      open: true,
+      tone: 'open',
     });
   });
   it('open round the clock', () => {
     at('2026-10-12T10:00:00+02:00');
     expect(statusOf(shop({ openingHours: every({ open: '00:00', close: '00:00' }) }), copy)).toEqual({
       text: copy.homeOpen,
-      open: true,
+      tone: 'open',
     });
   });
   it('closed, next opening later today', () => {
@@ -41,18 +41,18 @@ describe('HomePage statusOf', () => {
   it('closed, next opening on another day', () => {
     at('2026-10-12T23:00:00+02:00');
     const r = statusOf(shop({ openingHours: { tue: [{ open: '11:00', close: '22:00' }] } }), copy);
-    expect(r).toEqual({ text: copy.homeClosedNextDay(copy.homeDayShort.tue, '11:00'), open: false });
+    expect(r).toEqual({ text: copy.homeClosedNextDay(copy.homeDayShort.tue, '11:00'), tone: 'neutral' });
   });
   it('closed, no opening in the coming week', () => {
     at('2026-10-12T10:00:00+02:00');
-    expect(statusOf(shop({ openingHours: { mon: [] } }), copy)).toEqual({ text: copy.homeClosedNoNext, open: false });
+    expect(statusOf(shop({ openingHours: { mon: [] } }), copy)).toEqual({ text: copy.homeClosedNoNext, tone: 'neutral' });
   });
   it('active closure wins over hours', () => {
     at('2026-10-12T10:00:00+02:00');
     const closures = [{ start: '2026-10-12T00:00:00+02:00', end: '2026-10-13T00:00:00+02:00' }];
     expect(statusOf(shop({ closures, openingHours: every({ open: '09:00', close: '22:00' }) }), copy)).toEqual({
       text: copy.homeClosed,
-      open: false,
+      tone: 'neutral',
     });
   });
   it('ordersPaused', () => {
@@ -65,19 +65,43 @@ describe('HomePage statusOf', () => {
     at('2026-10-17T00:30:00+02:00'); // Saturday just after midnight
     expect(statusOf(shop({ openingHours: { fri: [{ open: '23:00', close: '02:00' }] } }), copy)).toEqual({
       text: copy.homeOpenUntil('02:00'),
-      open: true,
+      tone: 'open',
     });
   });
-  it('open, inside the last-orders window: countdown', () => {
-    at('2026-10-12T21:20:00+02:00');
-    expect(
-      statusOf(shop({ openingHours: every({ open: '09:00', close: '22:00' }), lastOrdersMinutes: 30 }), copy),
-    ).toEqual({ text: copy.homeLastOrders(10), open: true });
-  });
-  it('open, last orders far off: plain until text', () => {
+  const hrs = every({ open: '09:00', close: '22:00' });
+  it('open, last orders far off: order-by text', () => {
     at('2026-10-12T12:00:00+02:00');
-    expect(
-      statusOf(shop({ openingHours: every({ open: '09:00', close: '22:00' }), lastOrdersMinutes: 30 }), copy)?.text,
-    ).toBe(copy.homeOpenUntil('22:00'));
+    expect(statusOf(shop({ openingHours: hrs, lastOrdersMinutes: 30 }), copy)).toEqual({
+      text: copy.homeOpenOrderBy('21:30'),
+      tone: 'open',
+    });
+  });
+  it('open, last orders far off with 0 minutes: until text', () => {
+    at('2026-10-12T12:00:00+02:00');
+    expect(statusOf(shop({ openingHours: hrs, lastOrdersMinutes: 0 }), copy)).toEqual({
+      text: copy.homeOpenUntil('22:00'),
+      tone: 'open',
+    });
+  });
+  it('amber: last orders in N min', () => {
+    at('2026-10-12T21:20:00+02:00');
+    expect(statusOf(shop({ openingHours: hrs, lastOrdersMinutes: 10 }), copy)).toEqual({
+      text: copy.homeLastOrdersSoon(30),
+      tone: 'amber',
+    });
+  });
+  it('amber: closing in N min with 0 minutes', () => {
+    at('2026-10-12T21:48:00+02:00');
+    expect(statusOf(shop({ openingHours: hrs, lastOrdersMinutes: 0 }), copy)).toEqual({
+      text: copy.homeClosingSoon(12),
+      tone: 'amber',
+    });
+  });
+  it('after last orders but before closing: neutral orders-closed text', () => {
+    at('2026-10-12T21:40:00+02:00');
+    expect(statusOf(shop({ openingHours: hrs, lastOrdersMinutes: 30 }), copy)).toEqual({
+      text: copy.homeOrdersClosed('22:00'),
+      tone: 'neutral',
+    });
   });
 });

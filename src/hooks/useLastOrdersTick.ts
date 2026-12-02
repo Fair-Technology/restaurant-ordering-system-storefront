@@ -1,18 +1,29 @@
 import { useEffect, useState } from 'react';
 
-const TICK_MS = 30000;
+let intervalId: ReturnType<typeof setInterval> | null = null;
+const listeners = new Set<() => void>();
 
-/**
- * The current time, refreshed every 30 s while `enabled`, so the last-orders countdown pill
- * stays current without a reload. Stops ticking when disabled.
- */
-export function useLastOrdersTick(enabled = true): Date {
-  const [now, setNow] = useState(() => new Date());
+function ensureTicking() {
+  if (intervalId === null) intervalId = setInterval(() => listeners.forEach((l) => l()), 60_000);
+}
+function stopIfIdle() {
+  if (listeners.size === 0 && intervalId !== null) {
+    clearInterval(intervalId);
+    intervalId = null;
+  }
+}
+
+/** Forces a re-render every 60s while `active`, shared across every mounted caller — only one real timer ever runs. */
+export function useLastOrdersTick(active: boolean): void {
+  const [, setTick] = useState(0);
   useEffect(() => {
-    if (!enabled) return;
-    setNow(new Date());
-    const id = setInterval(() => setNow(new Date()), TICK_MS);
-    return () => clearInterval(id);
-  }, [enabled]);
-  return now;
+    if (!active) return;
+    const onTick = () => setTick((t) => t + 1);
+    listeners.add(onTick);
+    ensureTicking();
+    return () => {
+      listeners.delete(onTick);
+      stopIfIdle();
+    };
+  }, [active]);
 }
