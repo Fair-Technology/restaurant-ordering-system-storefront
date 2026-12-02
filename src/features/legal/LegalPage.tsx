@@ -174,7 +174,10 @@ const LegalPage: React.FC = () => {
     { skip: !slug || !isLegalDoc(doc) },
   );
   const { data: shop, isError: isShopError, error: shopError } = useGetShopBySlugQuery(slug ?? '', { skip: !slug });
-  const branding = resolveShopBranding((shop as ShopWithBranding | undefined)?.branding);
+  const branding = resolveShopBranding(
+    (shop as ShopWithBranding | undefined)?.branding,
+    shop?.name ?? '',
+  );
   const brandStyle = useBrandingStyle(branding);
 
   if (!isLegalDoc(doc)) return <NotFound />;

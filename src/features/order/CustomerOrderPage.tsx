@@ -91,7 +91,10 @@ const CustomerOrderPage: React.FC = () => {
   const storedLanguage = useAppSelector((state) => state.shop.menuLanguage);
 
   const { data: shopData } = useGetShopBySlugQuery(slug ?? '', { skip: !slug });
-  const branding = resolveShopBranding((shopData as ShopWithBranding | undefined)?.branding);
+  const branding = resolveShopBranding(
+    (shopData as ShopWithBranding | undefined)?.branding,
+    shopData?.name ?? '',
+  );
   const brandStyle = useBrandingStyle(branding);
 
   // One subscription only: a second hook on the same cache key makes the two fight over the

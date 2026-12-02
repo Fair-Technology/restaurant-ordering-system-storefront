@@ -58,7 +58,10 @@ const ContentReportPage: React.FC = () => {
     isLoading: shopLoading,
     error: shopError,
   } = useGetShopBySlugQuery(slug ?? '', { skip: !slug });
-  const branding = resolveShopBranding((shop as ShopWithBranding | undefined)?.branding);
+  const branding = resolveShopBranding(
+    (shop as ShopWithBranding | undefined)?.branding,
+    shop?.name ?? '',
+  );
   const brandStyle = useBrandingStyle(branding);
 
   const [category, setCategory] = useState('');
