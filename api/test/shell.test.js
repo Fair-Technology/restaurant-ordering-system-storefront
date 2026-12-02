@@ -24,7 +24,7 @@ function mkFetch({ shell = SHELL, shopFail, shopHang, shellFail, platformFail, o
     }
     if (/\/legal\/platform$/.test(url)) {
       if (platformFail) throw new Error('down');
-      return { ok: true, text: async () => JSON.stringify({ platformName: 'Fair Technology', salesSiteUrl: null }) };
+      return { ok: true, text: async () => JSON.stringify({ platformName: 'Speiseland', salesSiteUrl: null }) };
     }
     const m = /\/shops\/slug\/([^/]+)$/.exec(url);
     if (shopHang) return new Promise((_, rej) => opts.signal.addEventListener('abort', () => rej(new Error('timeout'))));
@@ -169,7 +169,7 @@ test('platform: GET / serves indexable og card, live shell kept, no x-robots-tag
   assert.match(r.body, /og:url" content="https:\/\/store\.example\.com\/"/);
   assert.match(r.body, /og:image" content="https:\/\/store\.example\.com\/og-fallback\.png"/);
   assert.match(r.body, new RegExp(`<meta name="description" content="${PLATFORM_DESCRIPTION}">`));
-  assert.match(r.body, /<title>Fair Technology<\/title>/);
+  assert.match(r.body, /<title>Speiseland<\/title>/);
   assert.equal(r.body.match(/<title[ >]/g).length, 1);
   assert.match(r.body, /src="\/assets\/a-123\.js"/); // live shell kept
 });
@@ -179,7 +179,7 @@ test('platform: GET / when /legal/platform fails -> default name, indexable, car
   assert.equal(r.status, 200);
   assert.equal(r.headers['x-robots-tag'], undefined);
   assert.doesNotMatch(r.body, /name="robots"/);
-  assert.match(r.body, /og:title" content="Fair Technology"/);
+  assert.match(r.body, /og:title" content="Speiseland"/);
   assert.match(r.body, /og:image" content="https:\/\/store\.example\.com\/og-fallback\.png"/);
   assert.match(r.body, /src="\/assets\/a-123\.js"/); // live shell still kept
 });
@@ -191,10 +191,10 @@ test('platform: GET / shell fails cold cache -> indexable platform page, not min
   assert.doesNotMatch(r.body, /name="robots"/);
   assert.doesNotMatch(r.body, /Shop unavailable/);
   assert.match(r.body, /og:type" content="website"/);
-  assert.match(r.body, /og:title" content="Fair Technology"/);
+  assert.match(r.body, /og:title" content="Speiseland"/);
   assert.match(r.body, /og:url" content="https:\/\/store\.example\.com\/"/);
   assert.match(r.body, /og:image" content="https:\/\/store\.example\.com\/og-fallback\.png"/);
-  assert.match(r.body, /<title>Fair Technology<\/title>/);
+  assert.match(r.body, /<title>Speiseland<\/title>/);
   assert.equal(r.body.match(/<title[ >]/g).length, 1);
   assert.match(r.body, /<h1>/);
 });

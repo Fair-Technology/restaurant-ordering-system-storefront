@@ -1,6 +1,6 @@
 # rs-storefront
 
-The diner-facing storefront of the restaurant ordering system (React + TypeScript + Vite).
+The diner-facing storefront of Speiseland (React + TypeScript + Vite).
 
 ## Running locally
 
@@ -112,7 +112,7 @@ If you are developing a production application, we recommend using TypeScript wi
 
 ## Where the product spec is
 
-The Restaurant Ordering System is one product across several repositories, and almost every rule that
+Speiseland is one product across several repositories, and almost every rule that
 matters — how money is represented, how orders move, who may see what — cuts
 across all of them. Keeping one copy of the spec is what stops several copies
 drifting apart.

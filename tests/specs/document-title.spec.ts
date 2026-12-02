@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 
-const SHIPPED = 'Restaurant Ordering System'; // index.html's <title>: the Function replaces it on a real full load
-const PLATFORM = 'Fair Technology';
+const SHIPPED = 'Speiseland'; // index.html's <title>: the Function replaces it on a real full load
+const PLATFORM = 'Speiseland';
 
 async function mockPlatformLegal(page: Page, platformName = PLATFORM) {
   await page.route('**/api/legal/platform', (route) =>
