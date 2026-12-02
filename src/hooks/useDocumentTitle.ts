@@ -4,7 +4,7 @@ import { useGetShopBySlugQuery } from '../api/endpoints';
 import { useGetPlatformLegalQuery } from '../api/legalEndpoints';
 
 /** Shipped in index.html; used only before the platform legal identity loads, or if that read fails. */
-const FALLBACK_TITLE = 'Restaurant Ordering System';
+const FALLBACK_TITLE = 'Speiseland';
 
 /**
  * Keeps the single shell <title> in sync with the route.

@@ -23,7 +23,7 @@ export const ASSET_CHECK_TIMEOUT_MS = 1_000;
 export const NOINDEX_TAG = '<meta name="robots" content="noindex, nofollow">';
 export const FALLBACK_IMAGE_PATH = '/og-fallback.png'; // 1200x630 raster in public/ — social crawlers do not render SVG
 export const PLATFORM_DESCRIPTION = 'Order online directly from your favourite local restaurants.';
-export const DEFAULT_PLATFORM_NAME = 'Fair Technology';
+export const DEFAULT_PLATFORM_NAME = 'Speiseland';
 
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{0,63}$/i;
 const HOST_RE = /^[a-z0-9.-]+(:\d{1,5})?$/i;

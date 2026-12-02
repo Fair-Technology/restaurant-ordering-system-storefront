@@ -163,7 +163,7 @@ const HomePage = () => {
 
       <footer className="border-t border-[#efe7de]">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-5 text-sm text-[#6b6058] sm:px-6">
-          <span>© {PLATFORM_NAME}</span>
+          <span>© {PLATFORM_NAME} · Online-Bestellung für Restaurants</span>
           <Link to="/legal/sub-processors" className="hover:text-gray-900">
             {copy.subTitle}
           </Link>
