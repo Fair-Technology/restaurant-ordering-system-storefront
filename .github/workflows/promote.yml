@@ -17,7 +17,7 @@
 #   git tag v0.1.0 && git push origin v0.1.0
 #   or Actions -> "Promote commit to production" -> Run workflow
 #
-# Fail-closed in three places, on purpose:
+# Fail-closed in four places, on purpose:
 #   1. A secret named AZURE_STATIC_WEB_APPS_API_TOKEN_PROD must hold the PRODUCTION app's
 #      deployment token (Static Web App -> Overview -> Manage deployment token). It deliberately
 #      does NOT share a name with the dev token (AZURE_STATIC_WEB_APPS_API_TOKEN): GitHub falls
@@ -28,8 +28,12 @@
 #      refuses to build rather than ship an unconfigured bundle.
 #   3. The values that must differ from dev (the API host and the Stripe key) are checked for dev
 #      shape, so a dev value restored by mistake cannot reach production.
+#   4. An automatic workflow_run promotion only runs when the repository variable
+#      PROD_DEPLOY_ENABLED is set to 'true' (set it together with the environment secret when
+#      prod is provisioned). Until then it is SKIPPED, not failed. Tag pushes and manual runs
+#      always run, unaffected by this flag, and still fail loudly at guards 1-3.
 #   Set the variables with: gh variable set <NAME> --env production -R <repo> --body <value>
-# Until 1-3 pass, this workflow is EXPECTED TO FAIL at the guard steps.
+# Until 1-3 pass, a tag or manual run is EXPECTED TO FAIL at the guard steps.
 
 name: Promote commit to production
 
@@ -66,7 +70,11 @@ jobs:
     name: Rebuild and deploy to production
     runs-on: ubuntu-latest
     # Only a successful dev run on main may start a workflow_run promotion; tag and manual runs pass.
-    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main')
+    if: |
+      github.event_name != 'workflow_run'
+      || (github.event.workflow_run.conclusion == 'success'
+          && github.event.workflow_run.head_branch == 'main'
+          && vars.PROD_DEPLOY_ENABLED == 'true')
     environment: production # required reviewer / approval rule lives here
     env:
       NODE_VERSION: '24'
