@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { DEFAULT_ACCENT } from '../utils/branding';
 
 // Two letters from the shop name ("Ma Pasta" → "MA"), shown when no logo is
@@ -47,11 +47,24 @@ const ShopLogo: React.FC<ShopLogoProps> = ({
   // Natural pixel size, exposed as CSS variables so callers can stop a small
   // logo being scaled up (and blurred) with max-w-[var(--logo-w)] etc.
   const [natural, setNatural] = useState<{ w: number; h: number } | null>(null);
-  return logoUrl ? (
+  // Load-failure fallback, in two steps: a 404 on a srcset variant (legacy uploads have no
+  // -thumb sibling, and browsers do NOT fall back to the next candidate) first drops srcset
+  // and retries the canonical url; if that fails too, show the initials badge, never a broken img.
+  const [dropSrcSet, setDropSrcSet] = useState(false);
+  const [hasError, setHasError] = useState(false);
+  useEffect(() => {
+    setDropSrcSet(false);
+    setHasError(false);
+  }, [logoUrl, srcSet]);
+  return logoUrl && !hasError ? (
     <img
       src={logoUrl}
-      srcSet={srcSet}
-      sizes={sizes}
+      srcSet={dropSrcSet ? undefined : srcSet}
+      sizes={dropSrcSet ? undefined : sizes}
+      onError={() => {
+        if (srcSet && !dropSrcSet) setDropSrcSet(true);
+        else setHasError(true);
+      }}
       alt={name}
       onLoad={(e) => {
         const { naturalWidth, naturalHeight } = e.currentTarget;

@@ -206,6 +206,48 @@ test.describe('Shop logo shows whole', () => {
   });
 });
 
+test.describe('Logo that fails to load', () => {
+  test('falls back to the initials badge instead of a broken image (nav bar)', async ({ page }) => {
+    await page.route('https://logo.test/**', (r) => r.fulfill({ status: 404 }));
+    await mockShop(page);
+    await page.goto('/shops/test-shop');
+    await expect(page.locator('header').getByRole('img', { name: 'Test Shop' })).toHaveText('TE');
+    await expect(page.locator('header img[alt="Test Shop"]')).toHaveCount(0);
+  });
+
+  test('falls back to the initials badge instead of a broken image (home list card)', async ({ page }) => {
+    await page.route('https://logo.test/**', (r) => r.fulfill({ status: 404 }));
+    await mockHome(page);
+    await page.goto('/');
+    const card = page.locator('[data-testid="shop-card"]').first();
+    await expect(card.getByRole('img', { name: 'Test Shop' })).toHaveText('TE');
+    await expect(card.locator('img[alt="Test Shop"]')).toHaveCount(0);
+  });
+
+  test('a missing -thumb variant falls back to the canonical logo, not initials (home list card)', async ({ page }) => {
+    await page.route('https://logo.test/**', (r) =>
+      r.request().url().includes('-thumb')
+        ? r.fulfill({ status: 404 })
+        : r.fulfill({ status: 200, contentType: 'image/svg+xml', body: svg(200, 200) }),
+    );
+    await page.route('**/api/shops/public', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          shops: [{ id: 'shop-t', name: 'Test Shop', slug: 'test-shop', branding: { logoUrl: 'https://logo.test/logo.svg' } }],
+        }),
+      }),
+    );
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.goto('/');
+    const logo = page.locator('[data-testid="shop-card"] img[alt="Test Shop"]');
+    await expect(logo).not.toHaveAttribute('srcset', /.+/);
+    await expect.poll(async () => logo.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+    await expect(logo).toHaveJSProperty('currentSrc', 'https://logo.test/logo.svg');
+  });
+});
+
 test.describe('Home list card logo badge', () => {
   test('desktop: the badge overlaps the cover and is painted on top, whole', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
