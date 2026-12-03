@@ -16,7 +16,8 @@
     "test:unit": "vitest run",
     "test:ui": "playwright test --ui",
     "test:headed": "playwright test --headed",
-    "test:report": "playwright show-report"
+    "test:report": "playwright show-report",
+    "lint": "eslint ."
   },
   "dependencies": {
     "@fontsource-variable/roboto": "^5.3.0",

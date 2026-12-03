@@ -1,16 +1,18 @@
 # Promote a released commit to the production Static Web App.
 #
-# Production does NOT reuse the bundle the dev workflow built. Vite inlines every VITE_* value at
-# build time, so a bundle built under the `dev` environment would call the dev API and mint the
-# test Stripe publishable key no matter what the `production` environment holds (docs/specs.md
-# §20: "Front-ends bake their configuration in at build time"). This job therefore REBUILDS the
-# released commit under `environment: production` and deploys that output.
+# Build once, deploy the same output everywhere. The dev workflow (azure-static-web-apps.yml)
+# builds `dist` once and uploads it as the artifact `dist-<sha>`. The bundle contains NO
+# environment values: the app reads API_BASE_URL and STRIPE_PUBLIC_KEY at start from /config.json
+# (src/config/runtimeConfig.ts). This job therefore does NOT rebuild. It downloads the exact
+# artifact dev already tested, writes dist/config.json from the `production` environment's
+# variables, validates that file, and deploys. What reaches production is byte-for-byte the
+# tested bundle plus production's own config.json.
 #
-# Triggered automatically when the dev workflow (azure-static-web-apps.yml) succeeds on `main`. This
-# repo has no `dev` branch, so that dev run on `main` is the one promoted to production
-# (spec §20 "Release pipeline", §21-5a). Also triggered by a v* tag or a manual run. The
-# commit is taken from the triggering run's head_sha, because a workflow_run job runs on the
-# default branch's latest commit, not on the commit that was built.
+# Triggered automatically when the dev workflow succeeds on `main`. This repo has no `dev`
+# branch, so that dev run on `main` is the one promoted to production (spec §20 "Release
+# pipeline", §21-5a). Also triggered by a v* tag or a manual run. The commit is taken from the
+# triggering run's head_sha, because a workflow_run job runs on the default branch's latest
+# commit, not on the commit that was built.
 #
 # Usage:
 #   push or merge to main (automatic)
@@ -23,11 +25,13 @@
 #      does NOT share a name with the dev token (AZURE_STATIC_WEB_APPS_API_TOKEN): GitHub falls
 #      back to a repo-level secret of the same name when an environment has none, which would
 #      deploy to DEV.
-#   2. Every VITE_* this app reads must be set on the `production` environment. A variable that is
-#      not passed to `npm run build` becomes `undefined` in the bundle silently, so this job
-#      refuses to build rather than ship an unconfigured bundle.
-#   3. The values that must differ from dev (the API host and the Stripe key) are checked for dev
-#      shape, so a dev value restored by mistake cannot reach production.
+#   2. The generated dist/config.json must have a non-empty API_BASE_URL and STRIPE_PUBLIC_KEY.
+#      They come from the `production` environment's variables VITE_API_BASE_URL and
+#      VITE_STRIPE_PUBLIC_KEY (GitHub variable names unchanged; only the file's keys drop the
+#      prefix). An empty value would ship an unconfigured site, so the job refuses to deploy.
+#   3. The values that must differ from dev are checked for dev/test shape in the generated file:
+#      https only, no -dev / localhost host, and a live (not pk_test_) Stripe key. A dev value
+#      restored by mistake cannot reach production.
 #   4. An automatic workflow_run promotion only runs when the repository variable
 #      PROD_DEPLOY_ENABLED is set to 'true' (set it together with the environment secret when
 #      prod is provisioned). Until then it is SKIPPED, not failed. Tag pushes and manual runs
@@ -41,8 +45,8 @@ on:
   # This repo has no `dev` branch: `main` is the only integration branch, a `main` push runs
   # the dev workflow (which deploys the dev Static Web App), and this workflow promotes that
   # same successful `main` run to production (spec §20 "Release pipeline", §21-5a). Once the
-  # dev workflow has built and tested that main commit, this workflow ships a production build
-  # of the same commit — still behind the `production` environment's required reviewer.
+  # dev workflow has built and tested that main commit, this workflow ships that same build
+  # with production's config.json — still behind the `production` environment's required reviewer.
   workflow_run:
     workflows: ['Azure Static Web Apps CI/CD']
     types: [completed]
@@ -59,7 +63,7 @@ on:
 
 permissions:
   contents: read
-  actions: read # required to read the run that tested this commit
+  actions: read # required to read the run that tested this commit and download its artifact
 
 concurrency:
   group: promote-production
@@ -67,7 +71,7 @@ concurrency:
 
 jobs:
   promote:
-    name: Rebuild and deploy to production
+    name: Download dev build and deploy to production
     runs-on: ubuntu-latest
     # Only a successful dev run on main may start a workflow_run promotion; tag and manual runs pass.
     if: |
@@ -77,7 +81,6 @@ jobs:
           && vars.PROD_DEPLOY_ENABLED == 'true')
     environment: production # required reviewer / approval rule lives here
     env:
-      NODE_VERSION: '24'
       # workflow_run executes on the default branch's latest commit, so take the released commit from the event.
       RELEASE_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
 
@@ -90,33 +93,6 @@ jobs:
             echo "::error title=Missing production secret::AZURE_STATIC_WEB_APPS_API_TOKEN_PROD is empty or not set. Add it as a secret on the 'production' environment (Settings -> Environments -> production) with the PRODUCTION Static Web App deployment token. Refusing to deploy: this is fail-closed by design so production never falls back to the dev token."
             exit 1
           fi
-
-      - name: Guard - production build variables must be set and must not hold dev values
-        env:
-          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
-          VITE_STRIPE_PUBLIC_KEY: ${{ vars.VITE_STRIPE_PUBLIC_KEY }}
-        run: |
-          set -euo pipefail
-          missing=""
-          for name in VITE_API_BASE_URL VITE_STRIPE_PUBLIC_KEY; do
-            if [ -z "${!name:-}" ]; then missing="$missing $name"; fi
-          done
-          if [ -n "$missing" ]; then
-            echo "::error title=Missing production variables::Not set on the 'production' environment:$missing. Set each one with: gh variable set <NAME> --env production -R <repo> --body <value>. Refusing to build: a VITE_* that is not passed to the build becomes undefined in the bundle, silently."
-            exit 1
-          fi
-          case "$VITE_API_BASE_URL" in
-            https://*) ;;
-            *) echo "::error title=Bad production variable::VITE_API_BASE_URL must be an https:// URL."; exit 1 ;;
-          esac
-          case "$VITE_API_BASE_URL" in
-            *-dev*) echo "::error title=Dev value on production::VITE_API_BASE_URL still points at the dev host."; exit 1 ;;
-          esac
-          case "$VITE_STRIPE_PUBLIC_KEY" in
-            pk_live_*) ;;
-            *) echo "::error title=Test Stripe key on production::VITE_STRIPE_PUBLIC_KEY must be the live publishable key (pk_live_...)."; exit 1 ;;
-          esac
-          echo "All required production variables are set and none holds a dev value."
 
       - name: Verify the released commit passed the dev workflow
         id: source
@@ -143,37 +119,70 @@ jobs:
             exit 1
           fi
           echo "run_id=$RUN_ID" >> "$GITHUB_OUTPUT"
-          echo "Released commit $RELEASE_SHA (tested by dev run $RUN_ID) - rebuilding it for production."
+          echo "Released commit $RELEASE_SHA (tested by dev run $RUN_ID) - promoting its artifact dist-$RELEASE_SHA."
 
-      - name: Check out the released commit
-        # The whole commit, not just `api`: this job rebuilds the app itself, and the deploy needs
-        # both `src` (the build) and `api` (the Function) from the same revision.
+      # The artifact holds `dist` only, and Azure/static-web-apps-deploy with api_location: 'api'
+      # needs the api/ Function source on disk, exactly as the dev deploy job does. No build runs
+      # here, so check out only api/, at the released commit.
+      # Check out BEFORE downloading the artifact: actions/checkout runs `git clean -ffdx`, which
+      # would delete the untracked dist/ folder if it were already there.
+      - name: Check out the api/ Function source of the released commit
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          ref: ${{ env.RELEASE_SHA }}
+          sparse-checkout: api
 
-      - uses: actions/setup-node@v4
+      - name: Download the dev-built artifact
+        uses: actions/download-artifact@v4
         with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
+          name: dist-${{ env.RELEASE_SHA }}
+          path: dist
+          run-id: ${{ steps.source.outputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
 
-      - run: npm ci
-
-      - name: Build under the production variables
+      - name: Write dist/config.json from the production environment variables
         env:
-          # Every VITE_* the app reads must be mapped here from the production environment, or it
-          # is silently undefined in the bundle.
-          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
-          VITE_STRIPE_PUBLIC_KEY: ${{ vars.VITE_STRIPE_PUBLIC_KEY }}
-        run: npm run build
+          API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+          STRIPE_PUBLIC_KEY: ${{ vars.VITE_STRIPE_PUBLIC_KEY }}
+        run: |
+          jq -n --arg api "$API_BASE_URL" --arg stripe "$STRIPE_PUBLIC_KEY" \
+            '{API_BASE_URL: $api, STRIPE_PUBLIC_KEY: $stripe}' > dist/config.json
 
-      - name: Copy staticwebapp.config.json into the build output
-        run: cp staticwebapp.config.json dist/staticwebapp.config.json
+      - name: Guard - generated config.json must be complete and must not hold dev values
+        # Checks the file that will actually be served, not build-time env (nothing is built here).
+        run: |
+          set -euo pipefail
+          api=$(jq -r '.API_BASE_URL // ""' dist/config.json)
+          key=$(jq -r '.STRIPE_PUBLIC_KEY // ""' dist/config.json)
+          # Empty values would ship a site that shows the "Configuration error" page.
+          missing=""
+          [ -n "$api" ] || missing="$missing API_BASE_URL (var VITE_API_BASE_URL)"
+          [ -n "$key" ] || missing="$missing STRIPE_PUBLIC_KEY (var VITE_STRIPE_PUBLIC_KEY)"
+          if [ -n "$missing" ]; then
+            echo "::error title=Missing production variables::Not set on the 'production' environment:$missing. Set each one with: gh variable set <NAME> --env production -R <repo> --body <value>. Refusing to deploy an unconfigured site."
+            exit 1
+          fi
+          # Production traffic (orders, card data) must never go over plain http.
+          case "$api" in
+            https://*) ;;
+            *) echo "::error title=Bad production config::API_BASE_URL must be an https:// URL."; exit 1 ;;
+          esac
+          # A dev host restored by mistake would point production at the dev backend.
+          case "$api" in
+            *-dev*|*localhost*) echo "::error title=Dev value on production::API_BASE_URL still points at a dev or localhost host."; exit 1 ;;
+          esac
+          # A test publishable key cannot take real payments; require the live key.
+          case "$key" in
+            pk_live_*) ;;
+            *) echo "::error title=Test Stripe key on production::STRIPE_PUBLIC_KEY must be the live publishable key (pk_live_...)."; exit 1 ;;
+          esac
+          echo "config.json is complete and holds no dev values."
 
-      - name: Sanity check the build output
+      - name: Sanity check the artifact to deploy
         run: |
           test -f dist/index.html
           test -f dist/staticwebapp.config.json
+          test -f dist/config.json
           test -f api/host.json
 
       - name: Deploy to production
