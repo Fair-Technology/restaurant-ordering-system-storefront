@@ -35,11 +35,14 @@ async function mockShop(page: Page, slug: string, name: string) {
 }
 
 // Client-side navigation (no reload), as the SPA router does it.
-const spaNavigate = (page: Page, path: string) =>
-  page.evaluate((p) => {
+// The app mounts after /config.json loads, so wait for React to render before navigating.
+const spaNavigate = async (page: Page, path: string) => {
+  await page.waitForFunction(() => (document.getElementById('root')?.childElementCount ?? 0) > 0);
+  await page.evaluate((p) => {
     window.history.pushState({}, '', p);
     window.dispatchEvent(new PopStateEvent('popstate'));
   }, path);
+};
 
 test.describe('T8: <title> tracks the shop on client-side navigation', () => {
   test.beforeEach(async ({ page }) => {

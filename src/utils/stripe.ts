@@ -1,5 +1,6 @@
 import { loadStripe } from '@stripe/stripe-js/pure';
 import type { Stripe } from '@stripe/stripe-js';
+import { getStripePublicKey } from '../config/runtimeConfig';
 
 const loaders = new Map<string, Promise<Stripe | null>>();
 
@@ -13,7 +14,7 @@ const loaders = new Map<string, Promise<Stripe | null>>();
 export function stripeForAccount(connectedAccountId: string): Promise<Stripe | null> {
   const known = loaders.get(connectedAccountId);
   if (known) return known;
-  const loader = loadStripe(import.meta.env.VITE_STRIPE_PUBLIC_KEY ?? '', {
+  const loader = loadStripe(getStripePublicKey(), {
     stripeAccount: connectedAccountId,
   });
   loaders.set(connectedAccountId, loader);

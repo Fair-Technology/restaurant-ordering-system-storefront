@@ -9,6 +9,7 @@
     { "route": "/", "rewrite": "/api/shopShell" },
     { "route": "/shops/*", "rewrite": "/api/shopShell" },
     { "route": "/legal/*", "rewrite": "/api/shopShell" },
+    { "route": "/config.json", "headers": { "Cache-Control": "no-store" } },
     { "route": "/assets/*", "headers": { "Cache-Control": "public, max-age=31536000, immutable" } }
   ],
   "navigationFallback": {
