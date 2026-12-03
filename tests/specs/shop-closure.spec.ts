@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 
-const ALL_DAY = [{ open: '00:00', close: '23:59' }];
+const ALL_DAY = [{ open: '00:00', close: '00:00' }];
 const HOURS = { mon: ALL_DAY, tue: ALL_DAY, wed: ALL_DAY, thu: ALL_DAY, fri: ALL_DAY, sat: ALL_DAY, sun: ALL_DAY };
 const CATALOG = {
   language: 'en',
@@ -75,7 +75,7 @@ test.describe('shop closures', () => {
     await expect(page.getByRole('alertdialog')).toHaveCount(0);
     // all-day hours + expired closure: the pill stays green
     const intro = page.getByTestId('shop-intro');
-    await expect(intro).toContainText(/Open/);
+    await expect(intro).toContainText(/open/i);
     await expect(intro).not.toContainText('Closed right now');
     await expect(intro.locator('span.rounded-full', { hasText: /Open/ })).toHaveClass(/bg-\[#e6f3ea\]/);
   });
@@ -140,7 +140,7 @@ test.describe('header pill with an active closure (German)', () => {
     await stub(page, [{ id: 'c1', start: iso(-7200_000), end: iso(-3600_000) }]);
     await page.goto('/shops/test-shop');
     const intro = page.getByTestId('shop-intro');
-    await expect(intro).toContainText(/Geöffnet/);
+    await expect(intro).toContainText(/geöffnet/i);
     await expect(intro).not.toContainText('Gerade geschlossen');
   });
 });

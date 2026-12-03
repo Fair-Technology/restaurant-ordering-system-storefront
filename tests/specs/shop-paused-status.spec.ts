@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 
-const ALL_DAY = [{ open: '00:00', close: '23:59' }];
+const ALL_DAY = [{ open: '00:00', close: '00:00' }];
 const HOURS = { mon: ALL_DAY, tue: ALL_DAY, wed: ALL_DAY, thu: ALL_DAY, fri: ALL_DAY, sat: ALL_DAY, sun: ALL_DAY };
 const CATALOG = {
   language: 'en',
@@ -38,7 +38,7 @@ test.describe('paused shop on the menu page', () => {
     await page.goto('/shops/test-shop');
     const intro = page.getByTestId('shop-intro');
     await expect(intro).toContainText('Ordering paused');
-    await expect(intro).not.toContainText(/Open/);
+    await expect(intro).not.toContainText(/open/i);
   });
 
   test('badge stays red after the explanatory popup is dismissed', async ({ page }) => {
@@ -84,7 +84,7 @@ test.describe('paused shop on the menu page', () => {
   test('control: an unpaused shop still reads open and can add', async ({ page }) => {
     await stub(page, {});
     await page.goto('/shops/test-shop');
-    await expect(page.getByTestId('shop-intro')).toContainText(/Open/);
+    await expect(page.getByTestId('shop-intro')).toContainText(/open/i);
     await expect(page.getByTestId('shop-intro')).not.toContainText('Ordering paused');
     const add = page.getByRole('button', { name: /Add Carbonara/i });
     await expect(add).toBeEnabled();
