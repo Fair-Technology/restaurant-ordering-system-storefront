@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 
-const ALL_DAY = [{ open: '00:00', close: '23:59' }];
+const ALL_DAY = [{ open: '00:00', close: '00:00' }];
 const HOURS = { mon: ALL_DAY, tue: ALL_DAY, wed: ALL_DAY, thu: ALL_DAY, fri: ALL_DAY, sat: ALL_DAY, sun: ALL_DAY };
 const CATALOG = {
   language: 'en',
