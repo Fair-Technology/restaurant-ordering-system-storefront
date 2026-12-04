@@ -11,7 +11,11 @@
 //    best-effort, short timeout); a shell that fails this check is never served — fall back to a verified
 //    last-good copy, else the asset-free fail-open page. This is what stops a stale post-deploy shell from
 //    shipping a 404 script/style reference.
+//  - every HTML response also carries the CSP / X-Frame-Options / X-Content-Type-Options / Referrer-Policy from
+//    securityHeaders.js (single source of truth with staticwebapp.config.json's globalHeaders).
 //  - exactly one <title> in the head: the Function rewrites the shell's own title on a full load.
+
+import { SECURITY_HEADERS_LOWER } from './securityHeaders.js';
 
 export const MARKER = '<!--og-inject-->';
 export const SHELL_TTL_MS = 15_000;
@@ -308,6 +312,7 @@ export async function handleShell({ originalUrl, deps }) {
     'content-type': 'text/html; charset=utf-8',
     'x-robots-tag': 'noindex, nofollow',
     'cache-control': 'no-cache',
+    ...SECURITY_HEADERS_LOWER,
   };
   // expectedHost pins the shell origin to the host the request actually arrived on (SSRF guard);
   // on SWA managed Functions that host is internal, so platform hosts / SHELL_HOSTS are accepted instead.

@@ -72,7 +72,11 @@ export default defineConfig({
 
   /* Run your local dev server before starting the tests */
   webServer: {
-    command: 'npm run dev',
+    command: process.env.CSP_TEST
+      ? // The production bundle reads /config.json at runtime (CI writes it at deploy time); write the same file here.
+        // A same-origin API base keeps every mocked call inside the CSP's connect-src 'self'.
+        `npm run build && echo '{"API_BASE_URL":"http://localhost:5173/api","STRIPE_PUBLIC_KEY":"pk_test_csp"}' > dist/config.json && npm run preview -- --strictPort --port 5173`
+      : 'npm run dev',
     url: 'http://localhost:5173',
     reuseExistingServer: !process.env.CI,
   },

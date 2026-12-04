@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { trackCspViolations, readCspViolations } from '../fixtures/cspViolations';
 import { fakeStripe, fakeStripeCalls } from '../fixtures/fakeStripe';
 
 type Json = Record<string, unknown>;
@@ -194,6 +195,15 @@ const ORDER_URL = '/shops/test-shop/orders/o1?t=tok';
 
 test.describe('Card order', () => {
   test.use({ locale: 'en-US' });
+
+  // Under CSP_TEST=1 the app is served with the real security headers; no test may trip the CSP.
+  let consoleViolations: string[] = [];
+  test.beforeEach(({ page }) => {
+    consoleViolations = trackCspViolations(page);
+  });
+  test.afterEach(async ({ page }) => {
+    expect([...consoleViolations, ...(await readCspViolations(page))]).toEqual([]);
+  });
 
   test('pays by card and lands on the order page', async ({ page }) => {
     await mockBackend(page);

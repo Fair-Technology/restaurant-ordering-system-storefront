@@ -10,7 +10,8 @@ const ensureApiBaseUrl = (raw?: string) => {
 };
 
 // https://vite.dev/config/
-export default defineConfig(({ mode }) => {
+export default defineConfig(async ({ mode }) => {
+  const { SECURITY_HEADERS } = await import('./api/src/lib/securityHeaders.js');
   const env = loadEnv(mode, process.cwd(), '');
   const apiBaseUrl = ensureApiBaseUrl(env.VITE_API_BASE_URL);
 
@@ -19,6 +20,9 @@ export default defineConfig(({ mode }) => {
     // Fixed port: this app's port per the local port map (storefront 5173, admin 5174, superadmin 5175)
     // and rs-backend's Host.CORS allow-list. Fail instead of drifting to another port.
     server: { port: 5173, strictPort: true },
+    // Headers only on preview (production build): the dev server's React Fast Refresh preamble is an inline
+    // script that the shipped CSP (script-src 'self') blocks. The deployed site never runs vite dev.
+    preview: { port: 5173, strictPort: true, headers: SECURITY_HEADERS },
     define: {
       'process.env': {
         API_BASE_URL: apiBaseUrl,

@@ -1,5 +1,6 @@
 import { app } from '@azure/functions';
 import { handleShell } from '../lib/shell.js';
+import { SECURITY_HEADERS_LOWER } from '../lib/securityHeaders.js';
 
 const shellCache = new Map();
 const metaCache = new Map();
@@ -33,7 +34,7 @@ app.http('shopShell', {
       return { status: r.status, headers: r.headers, body: request.method === 'HEAD' ? undefined : r.body };
     } catch {
       // handleShell never throws; belt and braces — still 200 + noindex.
-      return { status: 200, headers: { 'content-type': 'text/html; charset=utf-8', 'x-robots-tag': 'noindex, nofollow' }, body: '<!doctype html><meta name="robots" content="noindex, nofollow"><p>Shop unavailable</p>' };
+      return { status: 200, headers: { 'content-type': 'text/html; charset=utf-8', 'x-robots-tag': 'noindex, nofollow', ...SECURITY_HEADERS_LOWER }, body: '<!doctype html><meta name="robots" content="noindex, nofollow"><p>Shop unavailable</p>' };
     }
   },
 });
